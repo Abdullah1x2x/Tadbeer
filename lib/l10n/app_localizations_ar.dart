@@ -37,6 +37,182 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settings => 'الإعدادات';
 
   @override
+  String get salawatReminder => 'تذكير الصلاة على النبي وعلى آله';
+
+  @override
+  String get readyReminders => 'تنبيهات جاهزة';
+
+  @override
+  String get customReminders => 'تنبيهات مخصّصة';
+
+  @override
+  String get portionReminderPreset => 'ورد الختمة';
+
+  @override
+  String get portionReminderRequiresPlan => 'ابدأ ختمة لتفعيل هذا التنبيه';
+
+  @override
+  String get configureRepeat => 'ضبط التكرار';
+
+  @override
+  String get notificationReminders => 'الإشعارات';
+
+  @override
+  String get intervalRepeat => 'تكرار';
+
+  @override
+  String get salawatReadAloud => 'قراءة الصيغة بصوت';
+
+  @override
+  String get salawatNotificationTone => 'نغمة الإشعارات';
+
+  @override
+  String get customReminderInterval => 'مدة مخصصة بالدقائق';
+
+  @override
+  String get invalidReminderInterval => 'أدخل عدد دقائق أكبر من صفر.';
+
+  @override
+  String get salawatIntervalLabel => 'الفاصل بين التذكيرات';
+
+  @override
+  String salawatInterval(String minutes) {
+    return 'كل $minutes دقيقة';
+  }
+
+  @override
+  String get salawatToday => 'اليوم';
+
+  @override
+  String get salawatTomorrow => 'غدًا';
+
+  @override
+  String get notificationRemindersDescription =>
+      'اضبط إشعارًا لمرة واحدة أو بالتكرار.';
+
+  @override
+  String get alarmPresetsDescription =>
+      'شغّل منبّهًا جاهزًا وعدّل وقته، أو أضف منبّهًا بموعد تختاره.';
+
+  @override
+  String get reminderCenterCardHint => 'منبّهات وإشعارات';
+
+  @override
+  String get reminderCenterTitle => 'التنبيهات';
+
+  @override
+  String get addNotificationReminder => 'إضافة تذكير';
+
+  @override
+  String get editNotificationReminder => 'تعديل التذكير';
+
+  @override
+  String get overlappingReminderTitle => 'منبّه وإشعار في الموعد نفسه';
+
+  @override
+  String get overlappingReminderBody =>
+      'يوجد إشعار مفعّل لهذا الخيار في الموعد نفسه. هل تريد تشغيل المنبّه وحده أم استقبال الاثنين؟';
+
+  @override
+  String get useAlarmOnly => 'تشغيل المنبّه وحده';
+
+  @override
+  String get keepBothReminders => 'إبقاء الاثنين';
+
+  @override
+  String get savedAlarms => 'المنبّهات المحفوظة';
+
+  @override
+  String get savedNotifications => 'الإشعارات المحفوظة';
+
+  @override
+  String get salawatPreview => 'استمع للتسجيل';
+
+  @override
+  String get salawatPreviewStop => 'إيقاف الاستماع';
+
+  @override
+  String get salawatPreviewFailed => 'تعذّر تشغيل التسجيل';
+
+  @override
+  String get salawatEveryHour => 'كل ساعة';
+
+  @override
+  String get salawatEveryTwoHours => 'كل ساعتين';
+
+  @override
+  String salawatShortInterval(String minutes) {
+    return 'كل $minutes دقائق';
+  }
+
+  @override
+  String get salawatEveryThreeHours => 'كل ثلاث ساعات';
+
+  @override
+  String get salawatEveryFourHours => 'كل أربع ساعات';
+
+  @override
+  String get reminderScheduleFailed =>
+      'حُفظ الإعداد، وتعذّرت جدولة التنبيه على الجهاز.';
+
+  @override
+  String get reminderPlatformUnavailable =>
+      'جدولة التنبيهات غير متاحة على هذا الجهاز.';
+
+  @override
+  String get testReminderNow => 'جرّب التذكير الآن';
+
+  @override
+  String get editPresetAlarmTime => 'تعديل الوقت';
+
+  @override
+  String get guideAlarmsTitle => 'التنبيهات';
+
+  @override
+  String get guidePrayerLocation =>
+      'اختر مدينتك أو اضغط «استخدم موقعي». يعرض الجدول مواقيت اليوم، ويعرض كرت الرئيسية الصلاة القادمة والوقت المتبقي. استخدم الأسهم لعرض يوم آخر، ومن «إشعارات الصلاة» شغّل أو أوقف إشعارات الصلوات الخمس.';
+
+  @override
+  String get guidePrayerAdjustment =>
+      'من «إعدادات المواقيت» اختر الصلاة ووقت دخولها اليوم حسب تقويم منطقتك. راجع الوقت المحسوب والمعدّل قبل الحفظ. يُطبّق فرق الدقائق كل يوم، ويمكنك العودة للوقت المحسوب.';
+
+  @override
+  String get guidePrayerAdvanced =>
+      'يقترح تدبير طريقة الحساب حسب موقعك. من «خيارات متقدمة» يمكنك تغييرها أو تفعيل طريقة العصر الحنفية. تظهر ملاحظة عندما يكون الوقت قابلًا للتقدير.';
+
+  @override
+  String get tourPrayerBody =>
+      'اختر مدينتك أو استخدم موقعك. يعرض كرت الرئيسية الصلاة القادمة والوقت المتبقي. اضغط عليه للجدول وإعدادات تعديل المواقيت.';
+
+  @override
+  String get whatsNewTitle => 'ما الجديد في تدبير؟';
+
+  @override
+  String get whatsNewPrayerBody =>
+      'تظهر الصلاة القادمة في الرئيسية. بعد اختيار الموقع، تكون إشعارات الصلوات الخمس مفعّلة افتراضيًا. يمكنك إيقاف إشعارات الصلوات الخمس من صفحة المواقيت.';
+
+  @override
+  String get whatsNewSalawatBody =>
+      'تجد التذكير في «المزيد ← التنبيهات ← الإشعارات». اختر مرة واحدة أو التكرار، ثم اختر قراءة الصيغة أو نغمة الإشعارات.';
+
+  @override
+  String get whatsNewOpenPrayer => 'فتح مواقيت الصلاة';
+
+  @override
+  String get whatsNewOpenSalawat => 'فتح الإشعارات';
+
+  @override
+  String get tourAlertsTitle => 'التنبيهات والإشعارات';
+
+  @override
+  String get tourAlertsBody =>
+      'من «المزيد ← التنبيهات»، عدّل وقت منبّه جاهز أو أضف منبّهًا. في «الإشعارات»، اضبط تذكير الصلاة على النبي وعلى آله لمرة واحدة أو بالتكرار، واختر قراءة الصيغة أو نغمة الإشعارات.';
+
+  @override
+  String get guideAlarmsBody =>
+      'شغّل منبّهًا جاهزًا وعدّل وقته من بطاقته، أو اضغط «إضافة تنبيه» لضبط منبّه خاص بك. استخدم «جرّب المنبّه الآن» لسماع الرنين.';
+
+  @override
   String get reminders => 'التنبيهات';
 
   @override
@@ -59,6 +235,224 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get about => 'عن تَدبِير';
+
+  @override
+  String get prayerTimes => 'مواقيت الصلاة';
+
+  @override
+  String get prayerCardHint => 'جدول اليوم والصلاة القادمة';
+
+  @override
+  String get prayerMyLocation => 'موقعي';
+
+  @override
+  String get prayerSetCity => 'اضبط مدينتك لعرض مواقيت الصلاة';
+
+  @override
+  String get prayerFajr => 'الفجر';
+
+  @override
+  String get prayerSunrise => 'الشروق';
+
+  @override
+  String get prayerDhuhr => 'الظهر';
+
+  @override
+  String get prayerAsr => 'العصر';
+
+  @override
+  String get prayerMaghrib => 'المغرب';
+
+  @override
+  String get prayerIsha => 'العشاء';
+
+  @override
+  String get prayerMethodMakkah => 'أم القرى';
+
+  @override
+  String get prayerMethodEgypt => 'الهيئة المصرية للمساحة';
+
+  @override
+  String get prayerMethodTurkiye => 'ديانت التركية';
+
+  @override
+  String get prayerMethodSingapore => 'سنغافورة';
+
+  @override
+  String get prayerMethodKarachi => 'كراتشي';
+
+  @override
+  String get prayerMethodNorthAmerica => 'أمريكا الشمالية (ISNA)';
+
+  @override
+  String get prayerMethodLeague => 'رابطة العالم الإسلامي';
+
+  @override
+  String get prayerMethodJafari => 'الجعفري (معهد ليفا)';
+
+  @override
+  String get prayerMethodTehran => 'طهران';
+
+  @override
+  String prayerRemaining(String hours, String minutes) {
+    return 'متبقي $hours:$minutes';
+  }
+
+  @override
+  String prayerRemainingMinutes(int count, String minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة',
+      zero: 'أقل من دقيقة',
+    );
+    return 'باقي $_temp0';
+  }
+
+  @override
+  String prayerRemainingHours(String hours, String minutes) {
+    return 'باقي $hours س و$minutes د';
+  }
+
+  @override
+  String get prayerLocationFailed =>
+      'تعذّر تحديد الموقع أو توقيته. اختر مدينتك من القائمة.';
+
+  @override
+  String get prayerChangeCity => 'تغيير المكان';
+
+  @override
+  String get prayerPreviousDay => 'اليوم السابق';
+
+  @override
+  String get prayerNextDay => 'اليوم التالي';
+
+  @override
+  String get prayerToday => 'مواقيت اليوم';
+
+  @override
+  String get prayerTimesUnavailable =>
+      'تعذّر حساب المواقيت لهذا اليوم. راجع إعدادات المكان وطريقة الحساب أو جدولًا محليًا.';
+
+  @override
+  String get prayerMayBeEstimated => 'قد يكون الوقت تقديريًا';
+
+  @override
+  String get prayerAdjustmentsSkipped =>
+      'لم تُطبّق تعديلات الدقائق لهذا اليوم لأنها تتعارض مع ترتيب المواقيت أو الشروق والغروب.';
+
+  @override
+  String get prayerAdjustmentsInvalid =>
+      'لا يمكن حفظ التعديلات لأنها تتعارض مع ترتيب مواقيت اليوم أو الشروق والغروب. راجع الأوقات المعدّلة.';
+
+  @override
+  String get prayerNotifications => 'إشعارات الصلاة';
+
+  @override
+  String get prayerNotificationsHelp =>
+      'إشعار عند دخول وقت كل صلاة من الصلوات الخمس. تتجدد الجدولة عند فتح التطبيق.';
+
+  @override
+  String get prayerNotificationsPermission =>
+      'اسمح بإشعارات تدبير من إعدادات الجهاز لتصلك إشعارات الصلاة.';
+
+  @override
+  String get prayerNotificationSettings => 'إعدادات الإشعارات';
+
+  @override
+  String get prayerExactNotifications => 'السماح بالتوقيت الدقيق';
+
+  @override
+  String get prayerExactNotificationsHelp =>
+      'بدون هذا الإذن قد يؤخر أندرويد وصول الإشعار.';
+
+  @override
+  String prayerNotificationTitle(String prayer) {
+    return 'حان وقت صلاة $prayer';
+  }
+
+  @override
+  String prayerEstimatedNotificationTitle(String prayer) {
+    return 'موعد صلاة $prayer قد يكون تقديريًا';
+  }
+
+  @override
+  String get prayerEstimatedNotice =>
+      'قد تُقدَّر بعض المواقيت حسب قاعدة خطوط العرض العالية. قارنها بالجدول المحلي.';
+
+  @override
+  String get prayerCalculation => 'طريقة الحساب';
+
+  @override
+  String get prayerUpcoming => 'الصلاة القادمة';
+
+  @override
+  String get prayerSearchCity => 'ابحث عن مدينة';
+
+  @override
+  String get prayerLocating => 'جارٍ تحديد الموقع…';
+
+  @override
+  String get prayerUseLocation => 'استخدم موقعي';
+
+  @override
+  String get prayerCitiesUnavailable => 'تعذّر تحميل قائمة المدن';
+
+  @override
+  String get prayerHanafiAsr => 'طريقة العصر الحنفية';
+
+  @override
+  String get prayerPolarEstimate =>
+      'التقدير بأقرب يوم مناسب في المناطق القطبية';
+
+  @override
+  String get prayerSettings => 'إعدادات المواقيت';
+
+  @override
+  String get prayerAdvanced => 'خيارات متقدمة';
+
+  @override
+  String get prayerCalculationHelp =>
+      'يقترح التطبيق طريقة حسب موقعك. غيّرها إذا كان تقويم منطقتك يعتمد طريقة أخرى. يظهر الفرق عادةً في الفجر والعشاء.';
+
+  @override
+  String get prayerHanafiHelp =>
+      'يحسب دخول العصر في وقتٍ لاحق وفق الطريقة الحنفية.';
+
+  @override
+  String get prayerPolarHelp =>
+      'إذا تعذّر الحساب لهذا اليوم، تُقدَّر المواقيت بناءً على أقرب يوم يمكن حسابها فيه.';
+
+  @override
+  String get prayerMinuteAdjustment => 'تعديل وقت الصلاة';
+
+  @override
+  String get prayerAdjustmentHelp =>
+      'اختر وقت دخول الصلاة اليوم حسب تقويم منطقتك. يُطبَّق فرق الدقائق نفسه كل يوم بعد الحفظ.';
+
+  @override
+  String prayerCalculatedTime(String time) {
+    return 'الوقت المحسوب $time';
+  }
+
+  @override
+  String prayerAdjustedTime(String base, String adjusted, String minutes) {
+    return 'المحسوب $base، بعد التعديل $adjusted ($minutes دقيقة يوميًا)';
+  }
+
+  @override
+  String get prayerResetAdjustment => 'العودة للوقت المحسوب';
+
+  @override
+  String get prayerAdjustmentLimit =>
+      'اختر وقتًا في حدود ساعتين من الوقت المحسوب.';
+
+  @override
+  String get prayerAdjustmentInvalidTime =>
+      'هذا الوقت غير متاح في هذا اليوم. اختر وقتًا آخر.';
 
   @override
   String get more => 'المزيد';
@@ -763,7 +1157,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get testNotificationNow => 'تجربة إشعار الآن';
 
   @override
-  String get testAlarmNow => 'تجربة منبه الآن';
+  String get testAlarmNow => 'جرّب المنبّه الآن';
 
   @override
   String get testAlarmSentSuccess =>
@@ -2361,7 +2755,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get guideTasbeehBody =>
-      'اضغط على الدائرة للعدّ، واختر الهدف ٣٣ أو ١٠٠، ويمكن أن يعدّ عنك تلقائياً وينتقل إلى الذكر التالي.';
+      'اضغط على الدائرة للعدّ، واختر الهدف ٣٣ أو ١٠٠، ويمكن أن يعدّ عنك تلقائياً وينتقل إلى الذكر التالي. يمكنك السحب خارج دائرة العدّ للتنقّل بين التبويبات.';
 
   @override
   String get guideJourneyTitle => 'رحلتي والختمة';
@@ -2371,11 +2765,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'ضع خطة ختمة يتابعها موضع قراءتك تلقائياً، وراقب سلسلة أيامك وخريطة ما قرأت من المصحف.';
 
   @override
-  String get guideRemindersTitle => 'التذكيرات';
+  String get guideRemindersTitle => 'الإشعارات';
 
   @override
   String get guideRemindersBody =>
-      'اضبط تذكيراً لوردك أو أذكارك في الوقت الذي يناسبك، ويصلك ولو كان التطبيق مغلقاً.';
+      'فعّل تذكيرًا جاهزًا أو أضف إشعارًا خاصًا بك. اضغط «جرّب التذكير الآن» لإرسال إشعار تجريبي.';
 
   @override
   String get guideBackupTitle => 'النسخ الاحتياطي';

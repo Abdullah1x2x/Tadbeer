@@ -8,6 +8,7 @@ import '../../core/theme/theme.dart';
 import '../../core/design_system/app_icons.dart';
 import '../../core/design_system/design_system.dart';
 import '../../data/storage/user_data_store.dart';
+import 'tour/tour_screen.dart';
 
 /// اختيار مظهر التطبيق عند أول فتح: فاتح أو داكن أو تلقائي، وأحد الثيمات
 /// الخمسة.
@@ -34,6 +35,7 @@ class _ThemePickerScreenState extends State<ThemePickerScreen> {
       unawaited(HapticFeedback.mediumImpact());
       final navigator = Navigator.of(context);
       final store = UserDataStore.instance;
+      await WhatsNewTour.markCurrentSeen();
       await store.updateSettings(store.settings.copyWith(themeChosen: true));
       if (!mounted) return;
       navigator.pushReplacement(MaterialPageRoute(builder: widget.next));

@@ -47,6 +47,7 @@ The app helps you understand the Quran and act on it, not only read it. It is bu
 | **Notes** | Notes on ayahs and a reflection journal, with export and save to device |
 | **Library** | Books and booklets you read inside the app |
 | **Themes** | Five app colors, with light, dark or automatic mode |
+| **Prayer times** | Calculated locally for the selected city and shown in 12-hour format. Prayer notifications are available on Android, iOS and Windows, subject to platform support. |
 | **More** | Unified search, Qibla direction, reminders, a home-screen widget and encrypted backup |
 
 The app explains itself with a first-launch tour, an animated guide for each section and a home screen walkthrough.

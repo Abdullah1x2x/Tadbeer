@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+const salawatReminderId = 'salawat';
+
+String presetAlarmId(String reminderId) => 'preset_alarm_$reminderId';
+
 /// تكرار التذكير.
 enum ReminderRepeatMode {
   /// مرة واحدة.
@@ -41,6 +45,13 @@ class ReminderItem {
   /// أيام [ReminderRepeatMode.weekdays]: 1 = الإثنين … 7 = الأحد.
   final List<int> selectedDays;
 
+  static const maxAlertsPerDay = 8;
+  final int alertsPerDay;
+  final int intervalMinutes;
+
+  /// يبقى فارغاً للتذكيرات المحفوظة قبل إعداد القراءة الصوتية.
+  final bool? salawatReadAloud;
+
   final bool isEnabled;
 
   final DateTime createdAt;
@@ -58,6 +69,9 @@ class ReminderItem {
     required this.repeatMode,
     this.alertType = ReminderAlertType.notification,
     this.selectedDays = const [],
+    this.alertsPerDay = 1,
+    this.intervalMinutes = 60,
+    this.salawatReadAloud,
     this.isEnabled = true,
     required this.createdAt,
     this.scheduledFor,
@@ -72,6 +86,23 @@ class ReminderItem {
   }
 
   TimeOfDay get time => TimeOfDay(hour: hour, minute: minute);
+
+  List<TimeOfDay> get dailyAlertTimes {
+    final start = hour * 60 + minute;
+    final interval = intervalMinutes.clamp(1, 1439);
+    return [
+      for (
+        var index = 0;
+        index < alertsPerDay.clamp(1, maxAlertsPerDay);
+        index++
+      )
+        if (start + index * interval < 1440)
+          TimeOfDay(
+            hour: (start + index * interval) ~/ 60,
+            minute: (start + index * interval) % 60,
+          ),
+    ];
+  }
 
   /// الوقت بنظام 12 ساعة بالأرقام العربية مع ص/م؛ منتصف الليل يظهر ١٢:٠٠ ص لا
   /// ٠٠:٠٠.
@@ -108,6 +139,9 @@ class ReminderItem {
     'repeatMode': repeatMode.name,
     'alertType': alertType.name,
     'selectedDays': selectedDays,
+    if (alertsPerDay != 1) 'alertsPerDay': alertsPerDay,
+    if (intervalMinutes != 60) 'intervalMinutes': intervalMinutes,
+    if (salawatReadAloud != null) 'salawatReadAloud': salawatReadAloud,
     'isEnabled': isEnabled,
     'createdAt': createdAt.toIso8601String(),
     if (scheduledFor != null) 'scheduledFor': scheduledFor!.toIso8601String(),
@@ -138,12 +172,16 @@ class ReminderItem {
       minute: json['minute'] as int,
       repeatMode: mode,
       alertType: alertType,
-      selectedDays: (json['selectedDays'] as List?)
+      selectedDays:
+          (json['selectedDays'] as List?)
               ?.whereType<int>()
               .where((d) => d >= DateTime.monday && d <= DateTime.sunday)
               .toSet()
               .toList() ??
           const [],
+      alertsPerDay: json['alertsPerDay'] as int? ?? 1,
+      intervalMinutes: json['intervalMinutes'] as int? ?? 60,
+      salawatReadAloud: json['salawatReadAloud'] as bool?,
       isEnabled: json['isEnabled'] as bool? ?? true,
       createdAt: DateTime.parse(json['createdAt'] as String),
       scheduledFor: json['scheduledFor'] is String
@@ -182,6 +220,9 @@ class ReminderItem {
       repeatMode: repeatMode ?? this.repeatMode,
       alertType: alertType ?? this.alertType,
       selectedDays: selectedDays ?? this.selectedDays,
+      alertsPerDay: alertsPerDay,
+      intervalMinutes: intervalMinutes,
+      salawatReadAloud: salawatReadAloud,
       isEnabled: isEnabled ?? this.isEnabled,
       createdAt: createdAt,
       scheduledFor: nextScheduledFor,

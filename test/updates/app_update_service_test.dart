@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tadbeer/app/localization.dart';
@@ -57,6 +58,44 @@ void main() {
       expect(info.latestVersion, '1.0.0');
       expect(info.buildNumber, 1);
     });
+
+    test(
+      'skips newer package metadata without a valid platform hash',
+      () async {
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => server.close(force: true));
+        server.listen((request) async {
+          final primary = request.uri.path == '/primary';
+          request.response.write(
+            jsonEncode({
+              'latest_version': primary ? '9.9.9' : '9.9.8',
+              'build_number':
+                  AppUpdateService.currentBuildNumber + (primary ? 2 : 1),
+              if (!primary) ...{
+                'linux_sha256': 'a' * 64,
+                'windows_sha256': 'a' * 64,
+                'apk_sha256s': {'arm64-v8a': 'a' * 64},
+              },
+            }),
+          );
+          await request.response.close();
+        });
+
+        final address = 'http://127.0.0.1:${server.port}';
+        if (Platform.isLinux || Platform.isWindows || Platform.isAndroid) {
+          await expectLater(
+            AppUpdateService.instance.fetchUpdateInfo(
+              urls: ['$address/primary'],
+            ),
+            throwsA(isA<HttpException>()),
+          );
+          final info = await AppUpdateService.instance.fetchUpdateInfo(
+            urls: ['$address/primary', '$address/fallback'],
+          );
+          expect(info.latestVersion, '9.9.8');
+        }
+      },
+    );
 
     test('throws when all update URLs fail or return non-200 status', () async {
       final deadServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -311,6 +350,12 @@ void main() {
                   'latest_version': '9.9.9',
                   'build_number': AppUpdateService.currentBuildNumber + 1,
                   'title': 'تحديث جديد متاح',
+                  'linux_sha256': 'a' * 64,
+                  'windows_sha256': 'a' * 64,
+                  'apk_sha256s': {
+                    'arm64-v8a': 'a' * 64,
+                    'armeabi-v7a': 'a' * 64,
+                  },
                   'changelog': '• تحسين مهم',
                 }),
               );
@@ -366,6 +411,7 @@ void main() {
         AppUpdateService.instance.downloadApkFile(
           url: 'http://127.0.0.1:${server.port}/update.apk',
           targetFile: target,
+          expectedSha256: sha256.convert(List.filled(4096, 7)).toString(),
         );
 
     test('a complete download leaves only the final file', () async {
@@ -410,6 +456,34 @@ void main() {
       expect(File('${target.path}.part').existsSync(), isFalse);
     });
 
+    test(
+      'missing checksum prevents requesting or saving the package',
+      () async {
+        var requests = 0;
+        server.listen((request) async {
+          requests++;
+          await request.response.close();
+        });
+        await expectLater(
+          AppUpdateService.instance
+              .downloadApkFile(
+                url: 'http://127.0.0.1:${server.port}/update.apk',
+                targetFile: target,
+              )
+              .drain<void>(),
+          throwsA(
+            isA<HttpException>().having(
+              (error) => error.message,
+              'message',
+              'Missing or invalid update SHA-256',
+            ),
+          ),
+        );
+        expect(requests, 0);
+        expect(target.existsSync(), isFalse);
+      },
+    );
+
     test('rejects download when sha256 checksum does not match', () async {
       server.listen((request) async {
         request.response.add([1, 2, 3, 4]);
@@ -421,7 +495,7 @@ void main() {
             .downloadApkFile(
               url: 'http://127.0.0.1:${server.port}/update.tar.gz',
               targetFile: target,
-              expectedSha256: 'deadbeef',
+              expectedSha256: 'a' * 64,
             )
             .drain<void>(),
         throwsA(isA<HttpException>()),

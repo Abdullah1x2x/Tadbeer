@@ -408,9 +408,9 @@ void main() {
         await tester.pumpAndSettle();
         for (final label in [
           'الملاحظات',
+          'التنبيهات',
           'المحفوظات',
           'المميزة',
-          'التنبيهات',
           'النسخ الاحتياطي',
         ]) {
           await tester.scrollUntilVisible(

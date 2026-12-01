@@ -33,14 +33,15 @@ class AdhkarReminders {
     TimeOfDay time,
     String title,
   ) async {
+    final existing = reminderFor(c);
     final reminder = ReminderItem(
       id: idFor(c),
       title: title,
       hour: time.hour,
       minute: time.minute,
       repeatMode: ReminderRepeatMode.daily,
-      alertType: ReminderAlertType.notification,
-      createdAt: DateTime.now(),
+      alertType: existing?.alertType ?? ReminderAlertType.notification,
+      createdAt: existing?.createdAt ?? DateTime.now(),
     );
     await UserDataStore.instance.putReminder(reminder);
     await LocalReminderService.instance.scheduleReminder(reminder);
@@ -49,8 +50,10 @@ class AdhkarReminders {
   static Future<void> disable(AdhkarCategory c) async {
     final existing = reminderFor(c);
     if (existing == null) return;
+    await UserDataStore.instance.putReminder(
+      existing.copyWith(isEnabled: false),
+    );
     await LocalReminderService.instance.cancelReminder(existing);
-    await UserDataStore.instance.removeReminder(existing.id);
   }
 
   /// لوحة ضبط تذكيرات الأذكار.
@@ -155,12 +158,12 @@ class _ReminderRow extends StatelessWidget {
                 ),
               ),
             ),
-      value: reminder != null,
+      value: reminder?.isEnabled ?? false,
       onChanged: (on) async {
         unawaited(HapticFeedback.selectionClick());
         if (on) {
           // يبدأ فوراً بالوقت المعتاد، ويغيّره القارئ بالضغط عليه.
-          await AdhkarReminders.enable(category, defaultTime, title);
+          await AdhkarReminders.enable(category, time ?? defaultTime, title);
         } else {
           await AdhkarReminders.disable(category);
         }

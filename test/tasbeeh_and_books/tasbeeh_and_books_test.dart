@@ -406,17 +406,16 @@ void main() {
       },
     );
 
-    testWidgets(
-      'TasbeehScreen does NOT render virtue text in the card',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(buildTestWidget(const TasbeehScreen()));
-        await tester.pumpAndSettle();
+    testWidgets('TasbeehScreen does NOT render virtue text in the card', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildTestWidget(const TasbeehScreen()));
+      await tester.pumpAndSettle();
 
-        final activeVirtue = repo.activeDhikr.virtue;
-        expect(activeVirtue.isNotEmpty, isTrue);
-        expect(find.text(activeVirtue), findsNothing);
-      },
-    );
+      final activeVirtue = repo.activeDhikr.virtue;
+      expect(activeVirtue.isNotEmpty, isTrue);
+      expect(find.text(activeVirtue), findsNothing);
+    });
   });
 
   group('Books & Booklets Tests', () {
@@ -700,6 +699,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TasbeehScreen), findsOneWidget);
       expect(find.byType(FloatingNavBar), findsOneWidget);
+
+      final counter = find.text('انقر في أي مكان للعدّ');
+      for (final direction in [-1, 1]) {
+        await tester.fling(counter, Offset(120.0 * direction, 0), 1200);
+        await tester.pumpAndSettle();
+        expect(find.byType(TasbeehScreen), findsOneWidget);
+      }
+
+      final circle = find.ancestor(
+        of: counter,
+        matching: find.byType(ClipOval),
+      );
+      final outsideCircle = tester.getTopLeft(circle) + const Offset(3, 3);
+      await tester.flingFrom(outsideCircle, const Offset(120, 0), 1200);
+      await tester.pumpAndSettle();
+      expect(find.byType(TasbeehScreen), findsNothing);
 
       // Back to Home through the bottom bar
       await tester.tap(find.byTooltip('الرئيسية'));

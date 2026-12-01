@@ -5,6 +5,7 @@
 /// ويُعاد جدولته كلما تغيّر نشاط اليوم أو التذكير.
 library;
 
+import '../../data/models/reminder_model.dart';
 import '../reminders/local_reminder_service.dart';
 import '../../data/storage/user_data_store.dart';
 import '../../data/models/reading_journey.dart';
@@ -65,7 +66,6 @@ class StreakReminderSync {
   StreakReminderSync._();
 
   static String? _lastKey;
-  static bool _lastEnabled = false;
   static Future<void>? _syncing;
   static bool _resyncNeeded = false;
 
@@ -77,31 +77,28 @@ class StreakReminderSync {
 
   static void _onChange() {
     final store = UserDataStore.instance;
-    final reminder = store.reminders
-        .where((r) => r.id == streakReminderId)
-        .firstOrNull;
-    if (reminder == null) {
+    final reminders = store.reminders
+        .where(
+          (r) =>
+              r.isEnabled &&
+              (r.id == streakReminderId ||
+                  r.id == presetAlarmId(streakReminderId)),
+        )
+        .toList();
+    if (reminders.isEmpty) {
       _lastKey = null;
-      _lastEnabled = false;
       return;
     }
     final now = DateTime.now();
     final journey = store.journey;
     final key = [
-      reminder.isEnabled,
-      reminder.hour,
-      reminder.minute,
+      for (final r in reminders) (r.id, r.hour, r.minute, r.alertType),
       dayKey(now),
       journey.isActiveOn(now),
       journey.streak(now),
     ].join('|');
     if (key == _lastKey) return;
-    final first = _lastKey == null;
-    final wasEnabled = _lastEnabled;
     _lastKey = key;
-    _lastEnabled = reminder.isEnabled;
-    // عند الإقلاع تكون كل التذكيرات قد جُدولت؛ وإن كان معطّلاً مسبقاً فلا عمل.
-    if (first || (!reminder.isEnabled && !wasEnabled)) return;
     _resyncNeeded = true;
     _syncing ??= _drain();
   }
@@ -110,14 +107,20 @@ class StreakReminderSync {
     try {
       while (_resyncNeeded) {
         _resyncNeeded = false;
-        final reminder = UserDataStore.instance.reminders
-            .where((r) => r.id == streakReminderId)
-            .firstOrNull;
-        if (reminder == null) continue;
-        await LocalReminderService.instance.scheduleReminder(
-          reminder,
-          requestPermissionIfNeeded: false,
-        );
+        for (final reminder
+            in UserDataStore.instance.reminders
+                .where(
+                  (r) =>
+                      r.isEnabled &&
+                      (r.id == streakReminderId ||
+                          r.id == presetAlarmId(streakReminderId)),
+                )
+                .toList()) {
+          await LocalReminderService.instance.scheduleReminder(
+            reminder,
+            requestPermissionIfNeeded: false,
+          );
+        }
       }
     } finally {
       _syncing = null;

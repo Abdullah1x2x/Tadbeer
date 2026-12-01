@@ -16,7 +16,9 @@ import '../memorization/memorization_screen.dart';
 import '../notes/notes_screen.dart';
 import '../tadbeer/my_reflections_screen.dart';
 import '../pathways/guided_pathways_screen.dart';
+import '../onboarding/tour/tour_screen.dart';
 import '../reminders/reminders_screen.dart';
+import '../prayer/prayer_times_screen.dart';
 import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 import '../updates/app_update_service.dart';
@@ -89,6 +91,18 @@ class MoreScreen extends StatelessWidget {
                     hint: l10n.booksAndBookletsCardHint,
                     onTap: () => open(const BooksScreen()),
                   ),
+                  _SectionCard(
+                    icon: AppIcons.bellRingingFill,
+                    label: l10n.reminderCenterTitle,
+                    hint: l10n.reminderCenterCardHint,
+                    onTap: () => open(const RemindersScreen()),
+                  ),
+                  _SectionCard(
+                    icon: AppIcons.sunFill,
+                    label: l10n.prayerTimes,
+                    hint: l10n.prayerCardHint,
+                    onTap: () => open(const PrayerTimesScreen()),
+                  ),
                 ],
               ),
               _Group(
@@ -120,11 +134,6 @@ class MoreScreen extends StatelessWidget {
                     onTap: () => open(const RecitationDownloadsScreen()),
                   ),
                   _Tile(
-                    icon: AppIcons.alarmFill,
-                    label: l10n.reminders,
-                    onTap: () => open(const RemindersScreen()),
-                  ),
-                  _Tile(
                     icon: AppIcons.gridFour,
                     label: l10n.mushafMap,
                     onTap: () => open(const MushafMapScreen()),
@@ -144,6 +153,11 @@ class MoreScreen extends StatelessWidget {
               _Group(
                 title: l10n.appSection,
                 children: [
+                  _Tile(
+                    icon: AppIcons.sparkleFill,
+                    label: l10n.whatsNewTitle,
+                    onTap: () => WhatsNewTour.showLatest(context),
+                  ),
                   _Tile(
                     icon: AppIcons.gearFill,
                     label: l10n.settings,

@@ -42,65 +42,69 @@ extension _QuranPageParts on _QuranPageViewState {
   }) {
     final memorized = HifzStore.ids();
     return RepaintBoundary(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.showHeader)
-          _buildPageHeader(
-            context,
-            surah: surah,
-            juzNumber: juzNumber,
-            isDark: isDark,
-            palette: palette,
-            marginStamps: marginStamps,
-          )
-        else
-          const SizedBox(height: 4),
-        const SizedBox(height: 4),
-        Expanded(
-          child: QcfPageBody(
-            pageNumber: pageNumber,
-            // الصفحة المطبوعة تتسع للشاشة وحدها؛ ولا يكبّرها إلا حجم صريح (في
-            // الاختبارات).
-            zoom: widget.fontSize == null
-                ? 1
-                : fontSize / UserSettings.defaultQuranFontSize,
-            textColor: palette.text,
-            numberColor: palette.frame,
-            markerColor: isDark
-                ? AppColors.darkAccentGold
-                : AppColors.lightAccentGold,
-            backgroundFor: (s, a) {
-              final selected = widget.selectedAyah;
-              if (selected != null &&
-                  selected.surahNumber == s &&
-                  selected.ayahNumber == a) {
-                return isDark
-                    ? AppColors.darkSelectedAyah
-                    : const Color(0x36B89745);
-              }
-              final highlight = storage.getHighlight(s, a);
-              if (highlight == null) return null;
-              final base = AppColors.highlightAt(highlight.colorIndex);
-              return base.withValues(alpha: isDark ? 0.35 : 0.25);
-            },
-            markersFor: (s, a) =>
-                _ayahMarkers(storage, memorized, isDark, s, a),
-            recognizerFor: _getOrCreateRecognizer,
-            fallback: fallback,
-          ),
+      // يُصغَّر المحتوى داخل الإطار بعد توزيع الأسطر، فتظل الكلمات في أماكنها.
+      child: Transform.scale(
+        scale: 0.98,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.showHeader)
+              _buildPageHeader(
+                context,
+                surah: surah,
+                juzNumber: juzNumber,
+                isDark: isDark,
+                palette: palette,
+                marginStamps: marginStamps,
+              )
+            else
+              const SizedBox(height: 4),
+            const SizedBox(height: 4),
+            Expanded(
+              child: QcfPageBody(
+                pageNumber: pageNumber,
+                // الصفحة المطبوعة تتسع للشاشة وحدها؛ ولا يكبّرها إلا حجم صريح (في
+                // الاختبارات).
+                zoom: widget.fontSize == null
+                    ? 1
+                    : fontSize / UserSettings.defaultQuranFontSize,
+                textColor: palette.text,
+                numberColor: palette.frame,
+                markerColor: isDark
+                    ? AppColors.darkAccentGold
+                    : AppColors.lightAccentGold,
+                backgroundFor: (s, a) {
+                  final selected = widget.selectedAyah;
+                  if (selected != null &&
+                      selected.surahNumber == s &&
+                      selected.ayahNumber == a) {
+                    return isDark
+                        ? AppColors.darkSelectedAyah
+                        : const Color(0x36B89745);
+                  }
+                  final highlight = storage.getHighlight(s, a);
+                  if (highlight == null) return null;
+                  final base = AppColors.highlightAt(highlight.colorIndex);
+                  return base.withValues(alpha: isDark ? 0.35 : 0.25);
+                },
+                markersFor: (s, a) =>
+                    _ayahMarkers(storage, memorized, isDark, s, a),
+                recognizerFor: _getOrCreateRecognizer,
+                fallback: fallback,
+              ),
+            ),
+            const SizedBox(height: 4),
+            if (widget.showFooter)
+              _buildPageFooter(
+                context,
+                pageNumber: pageNumber,
+                isDark: isDark,
+                palette: palette,
+              )
+            else
+              const SizedBox(height: 4),
+          ],
         ),
-        const SizedBox(height: 4),
-        if (widget.showFooter)
-          _buildPageFooter(
-            context,
-            pageNumber: pageNumber,
-            isDark: isDark,
-            palette: palette,
-          )
-        else
-          const SizedBox(height: 4),
-        ],
       ),
     );
   }

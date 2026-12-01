@@ -1,0 +1,5 @@
+- View offline prayer times by city, adjust calculation settings and enable local prayer reminders.
+- Schedule one-time or repeating salawat reminders and choose the reminder sound on Android.
+- Enjoy smoother Mushaf page turns and access recitation from the verse menu with a screen reader.
+- Swipe inside the tasbeeh counter without switching tabs.
+- Explore new features after updating. Update files are checked before installation.

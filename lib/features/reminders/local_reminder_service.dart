@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -13,6 +13,7 @@ import '../../app/localization.dart';
 import '../daily/ayah_of_day_card.dart';
 import '../journey/portion_reminder.dart';
 import '../journey/streak_reminder.dart';
+import '../prayer/prayer_schedule.dart';
 import '../../data/models/reminder_model.dart';
 import '../../data/storage/user_data_store.dart';
 
@@ -181,8 +182,11 @@ class LocalReminderService implements ReminderScheduler {
   Future<void> _resyncIfZoneChanged() async {
     final before = tz.local.name;
     await _applyDeviceTimeZone();
-    if (tz.local.name == before) return;
-    await syncAllReminders(UserDataStore.instance.reminders);
+    if (tz.local.name == before) {
+      await syncPrayerNotifications();
+    } else {
+      await syncAllReminders(UserDataStore.instance.reminders);
+    }
   }
 
   /// يضبط منطقة الجهاز في قاعدة المناطق المحمّلة.
@@ -407,6 +411,7 @@ class LocalReminderService implements ReminderScheduler {
   NotificationDetails _buildNotificationDetails(
     ReminderAlertType alertType, {
     bool withRead = false,
+    bool withSnooze = true,
     String? bigText,
   }) {
     final strings = _strings;
@@ -504,7 +509,7 @@ class LocalReminderService implements ReminderScheduler {
             showsUserInterface: true,
             cancelNotification: true,
           ),
-        snoozeAction,
+        if (withSnooze) snoozeAction,
       ],
     );
 
@@ -567,9 +572,7 @@ class LocalReminderService implements ReminderScheduler {
   }) async {
     final isAlarm = alertType == ReminderAlertType.alarm;
     final hasPermission = await requestPermissions();
-    if (!hasPermission) {
-      debugPrint('Notification permission was not granted.');
-    }
+    if (!hasPermission) return false;
     return showImmediateNotification(
       id: isAlarm ? testAlarmId : testNotificationId,
       title:
@@ -587,31 +590,65 @@ class LocalReminderService implements ReminderScheduler {
     return (stableHash(reminderId) % 10000000) * 10;
   }
 
+  Future<bool> hasScheduledReminder(ReminderItem reminder) async {
+    if (_isRunningInFlutterTest) return true;
+    try {
+      if (!(await permissionStatus()).notifications) return false;
+      final id = reminder.id;
+      final (base, count) = switch (id) {
+        salawatReminderId => (_salawatBaseId, ReminderItem.maxAlertsPerDay * 8),
+        _
+            when id == portionReminderId ||
+                id == presetAlarmId(portionReminderId) =>
+          (_portionNotificationBase(reminder), portionReminderDays),
+        _
+            when id == streakReminderId ||
+                id == presetAlarmId(streakReminderId) =>
+          (_streakNotificationBase(reminder), 2),
+        _ => (_baseNotificationId(id), 8),
+      };
+      final pending = await _notificationsPlugin.pendingNotificationRequests();
+      return pending.any((item) => item.id >= base && item.id < base + count);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// يلغي كل إشعارات التذكير المجدولة في النظام.
   Future<void> cancelReminder(ReminderItem reminder) async {
     if (_isRunningInFlutterTest) return;
-    final baseId = _baseNotificationId(reminder.id);
-    for (int i = 0; i <= 7; i++) {
+    final isSalawat = reminder.id == salawatReminderId;
+    final baseId = isSalawat
+        ? _salawatBaseId
+        : _baseNotificationId(reminder.id);
+    final count = isSalawat ? ReminderItem.maxAlertsPerDay * 8 : 8;
+    for (int i = 0; i < count; i++) {
       try {
         await _notificationsPlugin.cancel(id: baseId + i);
       } catch (e) {
         debugPrint('cancelReminder: ${baseId + i}: $e');
       }
     }
-    if (reminder.id == portionReminderId) {
+    if (reminder.id == portionReminderId ||
+        reminder.id == presetAlarmId(portionReminderId)) {
       // ومعها الاحتياطي اليومي القديم الذي كان بعد الأيام الأربعة عشر.
       for (int i = 0; i <= portionReminderDays; i++) {
         try {
-          await _notificationsPlugin.cancel(id: _portionBaseId + i);
+          await _notificationsPlugin.cancel(
+            id: _portionNotificationBase(reminder) + i,
+          );
         } catch (e) {
           debugPrint('cancelReminder: portion $i: $e');
         }
       }
     }
-    if (reminder.id == streakReminderId) {
+    if (reminder.id == streakReminderId ||
+        reminder.id == presetAlarmId(streakReminderId)) {
       for (int i = 0; i < 2; i++) {
         try {
-          await _notificationsPlugin.cancel(id: _streakBaseId + i);
+          await _notificationsPlugin.cancel(
+            id: _streakNotificationBase(reminder) + i,
+          );
         } catch (e) {
           debugPrint('cancelReminder: streak $i: $e');
         }
@@ -633,8 +670,16 @@ class LocalReminderService implements ReminderScheduler {
   /// معرّفات إشعارات السلسلة، فوق إشعارات الورد.
   static const int _streakBaseId = 100000100;
 
+  int _portionNotificationBase(ReminderItem reminder) =>
+      reminder.id == portionReminderId ? _portionBaseId : _portionBaseId + 50;
+
+  int _streakNotificationBase(ReminderItem reminder) =>
+      reminder.id == streakReminderId ? _streakBaseId : _streakBaseId + 50;
+
   /// معرّف التذكير المؤجَّل؛ تأجيل جديد يحل محل السابق.
   static const int _snoozeId = 100000200;
+
+  static const int _salawatBaseId = 100100200;
 
   /// مفتاح ترحيل أرقام الإشعارات من `String.hashCode` إلى [stableHash].
   static const _idsKey = 'notification_ids';
@@ -692,11 +737,13 @@ class LocalReminderService implements ReminderScheduler {
   @override
   Future<void> cancelAll() async {
     if (_isRunningInFlutterTest) return;
-    try {
-      await _notificationsPlugin.cancelAll();
-    } catch (e) {
-      debugPrint('Error cancelling all notifications: $e');
-    }
+    await _serialized(() async {
+      try {
+        await _notificationsPlugin.cancelAll();
+      } catch (e) {
+        debugPrint('Error cancelling all notifications: $e');
+      }
+    });
   }
 
   /// يطابق جدولة النظام مع التذكيرات المحفوظة.
@@ -720,6 +767,104 @@ class LocalReminderService implements ReminderScheduler {
         await cancelReminder(reminder);
       }
     }
+    unawaited(syncPrayerNotifications());
+  }
+
+  static const prayerNotificationPayload = 'prayer_times';
+  static const _prayerIdBase = 1500000000;
+
+  static bool get supportsPrayerNotifications =>
+      !kIsWeb &&
+      switch (defaultTargetPlatform) {
+        TargetPlatform.android ||
+        TargetPlatform.iOS ||
+        TargetPlatform.macOS ||
+        TargetPlatform.windows => true,
+        _ => false,
+      };
+
+  Future<void> syncPrayerNotifications() async {
+    if (_isRunningInFlutterTest || !supportsPrayerNotifications) return;
+    await _serialized(() async {
+      try {
+        final settings = PrayerPreferences.read();
+        final pending = await _notificationsPlugin
+            .pendingNotificationRequests();
+        final existing = {
+          for (final request in pending)
+            if (request.payload == prayerNotificationPayload)
+              request.id: request,
+        };
+        final mode = await _resolveAndroidScheduleMode(
+          ReminderAlertType.notification,
+        );
+        final isApple =
+            defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS;
+        final budget =
+            (isApple ? 60 : 450) - (pending.length - existing.length);
+        final notices = settings == null || budget <= 0
+            ? const <(PrayerSlot, tz.TZDateTime)>[]
+            : PrayerSchedule.upcomingNotifications(
+                settings,
+                DateTime.now(),
+                days: isApple ? 7 : 28,
+              ).take(budget).toList();
+        final slotsPerMinute = PrayerSlot.values.length * 2;
+        final requested = {
+          for (final (slot, at) in notices)
+            _prayerIdBase +
+                (at.millisecondsSinceEpoch ~/ 60000 % 10000000) *
+                    slotsPerMinute +
+                slot.index * 2 +
+                (mode == AndroidScheduleMode.exactAllowWhileIdle ? 1 : 0): (
+              slot,
+              at,
+            ),
+        };
+        for (final id in existing.keys) {
+          if (!requested.containsKey(id)) {
+            await _notificationsPlugin.cancel(id: id);
+          }
+        }
+        if (settings == null || requested.isEmpty) return;
+        final strings = _strings;
+        final city = settings.place.label(strings);
+        final estimated = PrayerSchedule.mayUseHighLatitudeEstimate(settings);
+        final details = _buildNotificationDetails(
+          ReminderAlertType.notification,
+          withSnooze: false,
+        );
+        for (final entry in requested.entries) {
+          final (slot, at) = entry.value;
+          final name = slot.label(strings);
+          final title = estimated
+              ? strings.prayerEstimatedNotificationTitle(name)
+              : strings.prayerNotificationTitle(name);
+          final time = strings.isArabic
+              ? strings.digits(
+                  ReminderItem.formatTime12Hour(at.hour, at.minute),
+                )
+              : const DefaultMaterialLocalizations().formatTimeOfDay(
+                  TimeOfDay(hour: at.hour, minute: at.minute),
+                );
+          final body = '$time · $city';
+          final previous = existing[entry.key];
+          if (previous?.title == title && previous?.body == body) continue;
+          await _zonedScheduleSafe(
+            id: entry.key,
+            title: title,
+            body: body,
+            scheduledDate: at,
+            details: details,
+            preferredMode: mode,
+            payload: prayerNotificationPayload,
+          );
+        }
+      } catch (error) {
+        debugPrint('Prayer notifications: $error');
+      }
+    });
   }
 
   /// نمط الجدولة في أندرويد: منبه دقيق إن أُذن به، وإلا غير دقيق.
@@ -829,12 +974,22 @@ class LocalReminderService implements ReminderScheduler {
       );
     }
 
+    final isConfiguredSalawat =
+        reminder.id == salawatReminderId && reminder.salawatReadAloud != null;
+    if (isConfiguredSalawat &&
+        reminder.repeatMode != ReminderRepeatMode.once &&
+        !requestPermissionIfNeeded &&
+        await _hasCurrentPendingSalawat()) {
+      return;
+    }
+
     await cancelReminder(reminder);
 
     final scheduleMode = await _resolveAndroidScheduleMode(reminder.alertType);
     final strings = _strings;
 
-    if (reminder.id == portionReminderId) {
+    if (reminder.id == portionReminderId ||
+        reminder.id == presetAlarmId(portionReminderId)) {
       await _schedulePortion(
         reminder,
         _buildNotificationDetails(
@@ -846,7 +1001,8 @@ class LocalReminderService implements ReminderScheduler {
       );
       return;
     }
-    if (reminder.id == streakReminderId) {
+    if (reminder.id == streakReminderId ||
+        reminder.id == presetAlarmId(streakReminderId)) {
       await _scheduleStreak(
         reminder,
         _buildNotificationDetails(
@@ -859,18 +1015,60 @@ class LocalReminderService implements ReminderScheduler {
       return;
     }
 
+    if (reminder.id == salawatReminderId) {
+      const body = _salawatBody;
+      if (isConfiguredSalawat) {
+        await _scheduleConfiguredSalawat(reminder, body, scheduleMode);
+        return;
+      }
+      final details = _buildNotificationDetails(
+        ReminderAlertType.notification,
+        bigText: body,
+      );
+      final now = tz.TZDateTime.now(tz.local);
+      final times = reminder.dailyAlertTimes;
+      final weekly = reminder.repeatMode == ReminderRepeatMode.weekdays;
+      final days = weekly ? reminder.selectedDays : const [0];
+      try {
+        for (final (index, time) in times.indexed) {
+          for (final day in days) {
+            await _zonedScheduleSafe(
+              id: _salawatBaseId + index * 8 + day,
+              title: strings.salawatReminder,
+              body: body,
+              scheduledDate: weekly
+                  ? nextWeekdayTime(now, day, time.hour, time.minute)
+                  : nextDailyTime(now, time.hour, time.minute),
+              details: details,
+              preferredMode: scheduleMode,
+              matchDateTimeComponents: weekly
+                  ? DateTimeComponents.dayOfWeekAndTime
+                  : DateTimeComponents.time,
+              payload: salawatReminderId,
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Error scheduling salawat reminder: $e');
+      }
+      return;
+    }
+
     final title = reminder.title.trim().isNotEmpty
         ? reminder.title.trim()
         : strings.defaultReminderTitle;
     // تذكيرات الأذكار تفتح الأذكار بدل المصحف.
-    final isAdhkar = reminder.id.startsWith('adhkar_');
+    final adhkarId = reminder.id.startsWith('preset_alarm_')
+        ? reminder.id.substring('preset_alarm_'.length)
+        : reminder.id;
+    final isAdhkar = adhkarId.startsWith('adhkar_');
     final greeting = strings.toReader(
       _readerName,
       isAdhkar ? strings.reminderAdhkarBody : strings.reminderQuranBody,
     );
     // آية اليوم تتجدد كلما أعيدت الجدولة، أي مع كل فتح للتطبيق.
     final body = isAdhkar ? greeting : '$greeting\n${_ayahOfDay()}'.trim();
-    final payload = isAdhkar ? reminder.id : 'quran_resume';
+    final payload = isAdhkar ? adhkarId : 'quran_resume';
     final details = _buildNotificationDetails(
       reminder.alertType,
       withRead: !isAdhkar,
@@ -965,6 +1163,105 @@ class LocalReminderService implements ReminderScheduler {
     }
   }
 
+  Future<bool> _hasCurrentPendingSalawat() async {
+    try {
+      final pending = await _notificationsPlugin.pendingNotificationRequests();
+      final title = _strings.salawatReminder;
+      // يُعاد جدولة الإشعار القديم مرة واحدة ليستعمل اسمه وقناته الحاليين.
+      return pending.any(
+        (notification) =>
+            notification.id == _salawatBaseId && notification.title == title,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static const _salawatBody =
+      'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ';
+
+  @visibleForTesting
+  NotificationDetails salawatNotificationDetails(bool readAloud, String body) {
+    if (!readAloud) {
+      return _buildNotificationDetails(
+        ReminderAlertType.notification,
+        withSnooze: false,
+        bigText: body,
+      );
+    }
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'salawat_read_aloud',
+        _strings.salawatReadAloud,
+        importance: Importance.high,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: false,
+        sound: const RawResourceAndroidNotificationSound('salawat_reminder'),
+        audioAttributesUsage: AudioAttributesUsage.notification,
+        icon: '@drawable/ic_stat_tadbeer',
+        styleInformation: BigTextStyleInformation(body),
+      ),
+      iOS: const DarwinNotificationDetails(presentSound: false),
+      macOS: const DarwinNotificationDetails(presentSound: false),
+      windows: WindowsNotificationDetails(
+        audio: WindowsNotificationAudio.silent(),
+      ),
+    );
+  }
+
+  Future<void> _scheduleConfiguredSalawat(
+    ReminderItem reminder,
+    String body,
+    AndroidScheduleMode scheduleMode,
+  ) async {
+    final title = _strings.salawatReminder;
+    final readAloud = reminder.salawatReadAloud == true;
+    final details = salawatNotificationDetails(readAloud, body);
+    try {
+      if (reminder.repeatMode == ReminderRepeatMode.once) {
+        if (reminder.hasOnceReminderFired()) {
+          await _markOnceReminderFired(reminder);
+          return;
+        }
+        final now = tz.TZDateTime.now(tz.local);
+        final target = reminder.scheduledFor;
+        final at = target == null
+            ? nextDailyTime(now, reminder.hour, reminder.minute)
+            : tz.TZDateTime.from(target, tz.local);
+        if (target == null) {
+          await UserDataStore.instance.putReminder(
+            reminder.copyWith(scheduledFor: at.toLocal()),
+          );
+        }
+        await _zonedScheduleSafe(
+          id: _salawatBaseId,
+          title: title,
+          body: body,
+          scheduledDate: at,
+          details: details,
+          preferredMode: scheduleMode,
+          payload: salawatReminderId,
+        );
+        return;
+      }
+      final interval = Duration(
+        minutes: reminder.intervalMinutes > 0 ? reminder.intervalMinutes : 1,
+      );
+      await _notificationsPlugin.periodicallyShowWithDuration(
+        id: _salawatBaseId,
+        repeatDurationInterval: interval,
+        notificationDetails: details,
+        title: title,
+        body: body,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: salawatReminderId,
+      );
+    } catch (error) {
+      debugPrint('Error scheduling salawat reminder: $error');
+    }
+  }
+
   /// ورد الختمة: إشعار لكل يوم بصفحاته المتبقية.
   Future<void> _schedulePortion(
     ReminderItem reminder,
@@ -980,7 +1277,7 @@ class LocalReminderService implements ReminderScheduler {
     );
     for (var i = 0; i < notices.length; i++) {
       await _zonedScheduleSafe(
-        id: _portionBaseId + i,
+        id: _portionNotificationBase(reminder) + i,
         title: strings.toReader(
           _readerName,
           strings.portionLeftTitle(notices[i].pages),
@@ -1019,7 +1316,7 @@ class LocalReminderService implements ReminderScheduler {
     );
     for (var i = 0; i < notices.length; i++) {
       await _zonedScheduleSafe(
-        id: _streakBaseId + i,
+        id: _streakNotificationBase(reminder) + i,
         title: strings.toReader(
           _readerName,
           strings.streakAtRiskTitle(notices[i].streak),
@@ -1081,7 +1378,12 @@ tz.TZDateTime nextWeekdayTime(
   int minute,
 ) {
   if (dayOfWeek < DateTime.monday || dayOfWeek > DateTime.sunday) {
-    throw RangeError.range(dayOfWeek, DateTime.monday, DateTime.sunday, 'dayOfWeek');
+    throw RangeError.range(
+      dayOfWeek,
+      DateTime.monday,
+      DateTime.sunday,
+      'dayOfWeek',
+    );
   }
   var next = nextDailyTime(now, hour, minute);
   for (var i = 0; i < 7 && next.weekday != dayOfWeek; i++) {

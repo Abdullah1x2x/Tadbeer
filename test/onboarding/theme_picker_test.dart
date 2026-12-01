@@ -95,6 +95,20 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(TourScreen), findsOneWidget);
       expect(TourScreen.seen, isFalse);
+      expect(
+        UserDataStore.instance.featureState('whats_new_tour')['edition'],
+        isPositive,
+      );
+
+      final l10n = AppStrings(AppLanguage.arabic);
+      for (var i = 0; i < 7; i++) {
+        await tester.tap(find.text(l10n.tourNext));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 700));
+        if (i == 4) expect(find.text(l10n.tourPrayerBody), findsOneWidget);
+        if (i == 5) expect(find.text(l10n.tourAlertsBody), findsOneWidget);
+        if (i == 6) expect(find.text(l10n.guideTasbeehBody), findsOneWidget);
+      }
 
       // Skipping the tour leads to the welcome, and the tour is not shown again.
       await tester.tap(find.text('تخطٍّ'));

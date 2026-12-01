@@ -20,6 +20,7 @@ import '../../focus/focus_mode_screen.dart';
 import '../../search/search_screen.dart';
 import 'quran_page_view.dart';
 import '../qcf/qcf_layout.dart';
+import '../qcf/qcf_page_body.dart';
 import '../widgets/quran_side_menu.dart';
 import '../../../data/models/user_settings_model.dart';
 import '../../../core/design_system/app_icons.dart';
@@ -1001,6 +1002,11 @@ class _QuranScreenState extends State<QuranScreen> {
                 key: ValueKey('settled_${index}_$_pagerSettingsSig'),
                 controller: _pageController,
                 index: index,
+                madinahPage:
+                    UserDataStore.instance.settings.mushafStyle ==
+                        MushafStyle.madinah
+                    ? _pagesOf(index).first
+                    : null,
                 child: _wide
                     ? _mushafSpread(index, isDark)
                     : _mushafPage(index + 1),
@@ -1148,12 +1154,14 @@ class _SettledPage extends StatefulWidget {
   final PageController controller;
   final int index;
   final Widget child;
+  final int? madinahPage;
 
   const _SettledPage({
     super.key,
     required this.controller,
     required this.index,
     required this.child,
+    this.madinahPage,
   });
 
   @override
@@ -1162,6 +1170,9 @@ class _SettledPage extends StatefulWidget {
 
 class _SettledPageState extends State<_SettledPage> {
   bool _ready = true;
+  bool _finishing = false;
+  Timer? _prepareTimer;
+  int _prepareGeneration = 0;
 
   ScrollPosition get _position => widget.controller.position;
 
@@ -1169,11 +1180,23 @@ class _SettledPageState extends State<_SettledPage> {
   void initState() {
     super.initState();
     if (!widget.controller.hasClients) return;
-    if (!_position.isScrollingNotifier.value) return;
+    if (!_position.isScrollingNotifier.value && !_isNextMadinahPage) return;
     _ready = false;
     widget.controller.addListener(_check);
     _position.isScrollingNotifier.addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _check();
+    });
   }
+
+  double get _currentPage =>
+      (_position.hasPixels && _position.hasContentDimensions
+          ? widget.controller.page
+          : null) ??
+      widget.controller.initialPage.toDouble();
+
+  bool get _isNextMadinahPage =>
+      widget.madinahPage != null && widget.index == _currentPage.round() + 1;
 
   void _stopListening() {
     widget.controller.removeListener(_check);
@@ -1182,19 +1205,57 @@ class _SettledPageState extends State<_SettledPage> {
     }
   }
 
-  void _check() {
-    final page = widget.controller.page;
-    final near = page != null && (page - widget.index).abs() < 1;
-    if (_position.isScrollingNotifier.value && !near) return;
+  void _cancelPreparation() {
+    _prepareTimer?.cancel();
+    _prepareTimer = null;
+    _prepareGeneration++;
+  }
+
+  void _makeReady() {
+    if (_finishing || _ready) return;
+    _finishing = true;
+    _cancelPreparation();
     _stopListening();
-    // قد يأتي الإعلام أثناء تخطيط الإطار (عند تدوير الشاشة مثلاً).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() => _ready = true);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _check() {
+    if (!widget.controller.hasClients || _finishing) return;
+    final near = (_currentPage - widget.index).abs() < 1;
+    if (_position.isScrollingNotifier.value && !near) {
+      _cancelPreparation();
+      return;
+    }
+    if (near || !_isNextMadinahPage) {
+      _makeReady();
+      return;
+    }
+    if (_prepareTimer != null) return;
+    final generation = ++_prepareGeneration;
+    bool canPrepare() =>
+        mounted &&
+        generation == _prepareGeneration &&
+        widget.controller.hasClients &&
+        !_position.isScrollingNotifier.value &&
+        _isNextMadinahPage &&
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+
+    _prepareTimer = Timer(const Duration(milliseconds: 80), () async {
+      await QcfPageBody.preparePage(
+        widget.madinahPage!,
+        shouldContinue: canPrepare,
+      );
+      if (mounted && generation == _prepareGeneration) _makeReady();
     });
   }
 
   @override
   void dispose() {
+    _cancelPreparation();
     if (!_ready) _stopListening();
     super.dispose();
   }

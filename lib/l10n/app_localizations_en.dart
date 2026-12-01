@@ -37,6 +37,186 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get salawatReminder =>
+      'Reminder to send blessings upon the Prophet and his family';
+
+  @override
+  String get readyReminders => 'Ready-to-use reminders';
+
+  @override
+  String get customReminders => 'Custom reminders';
+
+  @override
+  String get portionReminderPreset => 'Daily khatma portion';
+
+  @override
+  String get portionReminderRequiresPlan =>
+      'Start a khatma to enable this reminder';
+
+  @override
+  String get configureRepeat => 'Set repetition';
+
+  @override
+  String get notificationReminders => 'Notifications';
+
+  @override
+  String get intervalRepeat => 'Repeat';
+
+  @override
+  String get salawatReadAloud => 'Read the phrase aloud';
+
+  @override
+  String get salawatNotificationTone => 'Notification tone';
+
+  @override
+  String get customReminderInterval => 'Custom duration in minutes';
+
+  @override
+  String get invalidReminderInterval =>
+      'Enter a number of minutes greater than zero.';
+
+  @override
+  String get salawatIntervalLabel => 'Reminder interval';
+
+  @override
+  String salawatInterval(String minutes) {
+    return 'Every $minutes minutes';
+  }
+
+  @override
+  String get salawatToday => 'Today';
+
+  @override
+  String get salawatTomorrow => 'Tomorrow';
+
+  @override
+  String get notificationRemindersDescription =>
+      'Schedule a one-time or repeating notification.';
+
+  @override
+  String get alarmPresetsDescription =>
+      'Enable a preset alarm and edit its time, or add an alarm of your own.';
+
+  @override
+  String get reminderCenterCardHint => 'Alarms and notifications';
+
+  @override
+  String get reminderCenterTitle => 'Alerts';
+
+  @override
+  String get addNotificationReminder => 'Add reminder';
+
+  @override
+  String get editNotificationReminder => 'Edit reminder';
+
+  @override
+  String get overlappingReminderTitle =>
+      'Alarm and notification at the same time';
+
+  @override
+  String get overlappingReminderBody =>
+      'A notification for this option is already active at the same time. Use the alarm alone or keep both?';
+
+  @override
+  String get useAlarmOnly => 'Use alarm only';
+
+  @override
+  String get keepBothReminders => 'Keep both';
+
+  @override
+  String get savedAlarms => 'Saved alarms';
+
+  @override
+  String get savedNotifications => 'Saved notifications';
+
+  @override
+  String get salawatPreview => 'Preview recording';
+
+  @override
+  String get salawatPreviewStop => 'Stop preview';
+
+  @override
+  String get salawatPreviewFailed => 'Could not play the recording';
+
+  @override
+  String get salawatEveryHour => 'Every hour';
+
+  @override
+  String get salawatEveryTwoHours => 'Every two hours';
+
+  @override
+  String salawatShortInterval(String minutes) {
+    return 'Every $minutes minutes';
+  }
+
+  @override
+  String get salawatEveryThreeHours => 'Every three hours';
+
+  @override
+  String get salawatEveryFourHours => 'Every four hours';
+
+  @override
+  String get reminderScheduleFailed =>
+      'Settings saved, but the alert could not be scheduled on this device.';
+
+  @override
+  String get reminderPlatformUnavailable =>
+      'Scheduled alerts are unavailable on this device.';
+
+  @override
+  String get testReminderNow => 'Try reminder now';
+
+  @override
+  String get editPresetAlarmTime => 'Edit time';
+
+  @override
+  String get guideAlarmsTitle => 'Alarms';
+
+  @override
+  String get guidePrayerLocation =>
+      'Choose your city or tap “Use my location”. The timetable shows today’s times, and the home card shows the next prayer and time remaining. Use the arrows to browse other days, and use Prayer notifications to turn alerts for all five prayers on or off.';
+
+  @override
+  String get guidePrayerAdjustment =>
+      'In Prayer time settings, choose a prayer and enter today’s start time from your local timetable. Review both times before saving. The minute difference applies daily, and you can restore the calculated time.';
+
+  @override
+  String get guidePrayerAdvanced =>
+      'Tadbeer suggests a calculation method for your location. In Advanced options, you can change it or enable Hanafi Asr. A note indicates when the time may be estimated.';
+
+  @override
+  String get tourPrayerBody =>
+      'Choose your city or use your location. The home card shows the next prayer and time remaining. Tap it for the timetable and adjustment settings.';
+
+  @override
+  String get whatsNewTitle => 'What’s new in Tadbeer?';
+
+  @override
+  String get whatsNewPrayerBody =>
+      'See the next prayer on Home. After choosing a location, notifications for all five prayers are on by default. You can turn alerts for all five prayers off on the prayer times page.';
+
+  @override
+  String get whatsNewSalawatBody =>
+      'Find this reminder under More → Alerts → Notifications. Set it once or on repeat and choose recitation or the notification tone.';
+
+  @override
+  String get whatsNewOpenPrayer => 'Open prayer times';
+
+  @override
+  String get whatsNewOpenSalawat => 'Open notifications';
+
+  @override
+  String get tourAlertsTitle => 'Alarms and notifications';
+
+  @override
+  String get tourAlertsBody =>
+      'In More → Alerts, edit a preset alarm or add one. Under Notifications, set a one-time or repeating reminder to send blessings upon the Prophet and his family, using recitation or the notification tone.';
+
+  @override
+  String get guideAlarmsBody =>
+      'Enable a preset alarm and edit its time on the card, or add your own alarm. Use “Try alarm now” to hear the alarm sound.';
+
+  @override
   String get reminders => 'Reminders';
 
   @override
@@ -59,6 +239,221 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get about => 'About Tadbeer';
+
+  @override
+  String get prayerTimes => 'Prayer times';
+
+  @override
+  String get prayerCardHint => 'Daily times and the next prayer';
+
+  @override
+  String get prayerMyLocation => 'My location';
+
+  @override
+  String get prayerSetCity => 'Choose a city to see prayer times';
+
+  @override
+  String get prayerFajr => 'Fajr';
+
+  @override
+  String get prayerSunrise => 'Sunrise';
+
+  @override
+  String get prayerDhuhr => 'Dhuhr';
+
+  @override
+  String get prayerAsr => 'Asr';
+
+  @override
+  String get prayerMaghrib => 'Maghrib';
+
+  @override
+  String get prayerIsha => 'Isha';
+
+  @override
+  String get prayerMethodMakkah => 'Umm al-Qura';
+
+  @override
+  String get prayerMethodEgypt => 'Egyptian Authority of Survey';
+
+  @override
+  String get prayerMethodTurkiye => 'Türkiye (Diyanet)';
+
+  @override
+  String get prayerMethodSingapore => 'Singapore';
+
+  @override
+  String get prayerMethodKarachi => 'Karachi';
+
+  @override
+  String get prayerMethodNorthAmerica => 'North America (ISNA)';
+
+  @override
+  String get prayerMethodLeague => 'Muslim World League';
+
+  @override
+  String get prayerMethodJafari => 'Jafari (Leva Institute)';
+
+  @override
+  String get prayerMethodTehran => 'Tehran';
+
+  @override
+  String prayerRemaining(String hours, String minutes) {
+    return '$hours:$minutes remaining';
+  }
+
+  @override
+  String prayerRemainingMinutes(int count, String minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$minutes minutes left',
+      one: '1 minute left',
+      zero: 'Under a minute left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String prayerRemainingHours(String hours, String minutes) {
+    return '$hours hr $minutes min left';
+  }
+
+  @override
+  String get prayerLocationFailed =>
+      'Could not determine your location or time zone. Choose a city from the list.';
+
+  @override
+  String get prayerChangeCity => 'Change location';
+
+  @override
+  String get prayerPreviousDay => 'Previous day';
+
+  @override
+  String get prayerNextDay => 'Next day';
+
+  @override
+  String get prayerToday => 'Today’s prayer times';
+
+  @override
+  String get prayerTimesUnavailable =>
+      'Times could not be calculated for this day. Check your location, calculation settings, or a local timetable.';
+
+  @override
+  String get prayerMayBeEstimated => 'Time may be estimated';
+
+  @override
+  String get prayerAdjustmentsSkipped =>
+      'Minute adjustments were skipped for this day because they conflict with the order of prayer times or with sunrise and sunset.';
+
+  @override
+  String get prayerAdjustmentsInvalid =>
+      'These adjustments cannot be saved because they conflict with today’s prayer order or with sunrise and sunset. Review the adjusted times.';
+
+  @override
+  String get prayerNotifications => 'Prayer notifications';
+
+  @override
+  String get prayerNotificationsHelp =>
+      'Get an alert when each of the five prayers begins. The schedule is refreshed when you open the app.';
+
+  @override
+  String get prayerNotificationsPermission =>
+      'Allow Tadbeer notifications in device settings to receive prayer alerts.';
+
+  @override
+  String get prayerNotificationSettings => 'Notification settings';
+
+  @override
+  String get prayerExactNotifications => 'Allow exact timing';
+
+  @override
+  String get prayerExactNotificationsHelp =>
+      'Without this permission, Android may delay the notification.';
+
+  @override
+  String prayerNotificationTitle(String prayer) {
+    return 'It’s time for $prayer';
+  }
+
+  @override
+  String prayerEstimatedNotificationTitle(String prayer) {
+    return 'The time for $prayer may be estimated';
+  }
+
+  @override
+  String get prayerEstimatedNotice =>
+      'Some times may use a high-latitude estimate. Compare with your local timetable.';
+
+  @override
+  String get prayerCalculation => 'Calculation method';
+
+  @override
+  String get prayerUpcoming => 'Next prayer';
+
+  @override
+  String get prayerSearchCity => 'Search for a city';
+
+  @override
+  String get prayerLocating => 'Locating…';
+
+  @override
+  String get prayerUseLocation => 'Use my location';
+
+  @override
+  String get prayerCitiesUnavailable => 'Could not load the city list';
+
+  @override
+  String get prayerHanafiAsr => 'Hanafi Asr';
+
+  @override
+  String get prayerPolarEstimate =>
+      'Estimate by the nearest suitable day in polar regions';
+
+  @override
+  String get prayerSettings => 'Prayer time settings';
+
+  @override
+  String get prayerAdvanced => 'Advanced options';
+
+  @override
+  String get prayerCalculationHelp =>
+      'The app suggests a method based on your location. Change it if your local timetable uses a different method. The difference usually affects Fajr and Isha.';
+
+  @override
+  String get prayerHanafiHelp => 'Uses the later Hanafi start time for Asr.';
+
+  @override
+  String get prayerPolarHelp =>
+      'If times cannot be calculated for this day, estimate them using the nearest day with calculable times.';
+
+  @override
+  String get prayerMinuteAdjustment => 'Adjust a prayer time';
+
+  @override
+  String get prayerAdjustmentHelp =>
+      'Choose today’s start time from your local timetable. Saving applies the same difference in minutes every day.';
+
+  @override
+  String prayerCalculatedTime(String time) {
+    return 'Calculated time $time';
+  }
+
+  @override
+  String prayerAdjustedTime(String base, String adjusted, String minutes) {
+    return 'Calculated $base, adjusted $adjusted ($minutes min daily)';
+  }
+
+  @override
+  String get prayerResetAdjustment => 'Restore the calculated time';
+
+  @override
+  String get prayerAdjustmentLimit =>
+      'Choose a time within two hours of the calculated time.';
+
+  @override
+  String get prayerAdjustmentInvalidTime =>
+      'This time is unavailable on this day. Choose another time.';
 
   @override
   String get more => 'More';
@@ -767,7 +1162,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testNotificationNow => 'Test notification now';
 
   @override
-  String get testAlarmNow => 'Test alarm now';
+  String get testAlarmNow => 'Try alarm now';
 
   @override
   String get testAlarmSentSuccess =>
@@ -2372,7 +2767,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideTasbeehBody =>
-      'Tap the circle to count and choose a target of 33 or 100. It can also count for you and move on to the next dhikr.';
+      'Tap the circle to count and choose a target of 33 or 100. It can also count for you and move on to the next dhikr. Swipe outside the counting circle to switch tabs.';
 
   @override
   String get guideJourneyTitle => 'My journey and khatma';
@@ -2382,11 +2777,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Set a khatma plan that follows your reading position, and watch your streak and a map of what you have read.';
 
   @override
-  String get guideRemindersTitle => 'Reminders';
+  String get guideRemindersTitle => 'Notifications';
 
   @override
   String get guideRemindersBody =>
-      'Set a reminder for your portion or adhkar at a time that suits you; it arrives even when the app is closed.';
+      'Enable a preset reminder or add your own notification. Use “Try reminder now” to send a test notification.';
 
   @override
   String get guideBackupTitle => 'Backup';

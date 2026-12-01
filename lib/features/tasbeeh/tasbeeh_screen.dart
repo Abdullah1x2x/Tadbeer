@@ -364,121 +364,126 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                         Center(
                           child: ScaleTransition(
                             scale: _scaleAnimation,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: _handleTap,
-                              onLongPress: _toggleAutoCount,
-                              child: Container(
-                                width: circleSize,
-                                height: circleSize,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: isDark
-                                      ? AppColors.darkSurface
-                                      : AppColors.comsilk,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          (isDark
-                                                  ? AppColors.darkAccentGold
-                                                  : AppColors.olive)
-                                              .withValues(alpha: 0.12),
-                                      blurRadius: 26,
-                                      spreadRadius: 2,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
-                                  border: Border.all(
+                            child: ClipOval(
+                              // ظلّ الدائرة يبقى مرئيًا خارج حدود اللمس.
+                              clipBehavior: Clip.none,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                // السحب داخل الدائرة لا يبدّل تبويب التطبيق.
+                                onHorizontalDragEnd: (_) {},
+                                onTap: _handleTap,
+                                onLongPress: _toggleAutoCount,
+                                child: Container(
+                                  width: circleSize,
+                                  height: circleSize,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
                                     color: isDark
-                                        ? AppColors.darkBorder
-                                        : AppColors.lightBorder,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    // حلقة التقدم.
-                                    SizedBox(
-                                      width: circleSize - 16,
-                                      height: circleSize - 16,
-                                      child: CircularProgressIndicator(
-                                        value: progress,
-                                        strokeWidth: 6,
-                                        backgroundColor: isDark
-                                            ? AppColors.darkBorder.withValues(
-                                                alpha: 0.3,
-                                              )
-                                            : AppColors.lightBorder.withValues(
-                                                alpha: 0.5,
-                                              ),
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                              isDark
-                                                  ? AppColors.darkAccentGold
-                                                  : primaryColor,
-                                            ),
+                                        ? AppColors.darkSurface
+                                        : AppColors.comsilk,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color:
+                                            (isDark
+                                                    ? AppColors.darkAccentGold
+                                                    : AppColors.olive)
+                                                .withValues(alpha: 0.12),
+                                        blurRadius: 26,
+                                        spreadRadius: 2,
+                                        offset: const Offset(0, 8),
                                       ),
+                                    ],
+                                    border: Border.all(
+                                      color: isDark
+                                          ? AppColors.darkBorder
+                                          : AppColors.lightBorder,
+                                      width: 1.5,
                                     ),
-                                    // الرقم والهدف وتلميح النقر.
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          context.l10n.digits(
-                                            _repo.currentCount,
-                                          ),
-                                          style: TextStyle(
-                                            fontFamily: 'Amiri',
-                                            fontSize: isCompact ? 46 : 56,
-                                            fontWeight: FontWeight.bold,
-                                            color: isDark
-                                                ? AppColors.darkTextPrimary
-                                                : AppColors.lightPrimary,
-                                            height: 1.0,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          _repo.targetCount > 0
-                                              ? l10n.targetCount(
-                                                  _repo.targetCount,
+                                  ),
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      // حلقة التقدم.
+                                      SizedBox(
+                                        width: circleSize - 16,
+                                        height: circleSize - 16,
+                                        child: CircularProgressIndicator(
+                                          value: progress,
+                                          strokeWidth: 6,
+                                          backgroundColor: isDark
+                                              ? AppColors.darkBorder.withValues(
+                                                  alpha: 0.3,
                                                 )
-                                              : l10n.freeCount,
-                                          style: TextStyle(
-                                            fontSize: isCompact ? 13 : 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: isDark
-                                                ? AppColors.darkTextSecondary
-                                                : AppColors.lightTextSecondary,
-                                          ),
+                                              : AppColors.lightBorder
+                                                    .withValues(alpha: 0.5),
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                isDark
+                                                    ? AppColors.darkAccentGold
+                                                    : primaryColor,
+                                              ),
                                         ),
-                                        const SizedBox(height: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: primaryColor.withValues(
-                                              alpha: 0.1,
+                                      ),
+                                      // الرقم والهدف وتلميح النقر.
+                                      Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            context.l10n.digits(
+                                              _repo.currentCount,
                                             ),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            l10n.tapAnywhereToCount,
                                             style: TextStyle(
-                                              fontSize: 12,
-                                              color: primaryColor,
-                                              fontWeight: FontWeight.w500,
+                                              fontFamily: 'Amiri',
+                                              fontSize: isCompact ? 46 : 56,
+                                              fontWeight: FontWeight.bold,
+                                              color: isDark
+                                                  ? AppColors.darkTextPrimary
+                                                  : AppColors.lightPrimary,
+                                              height: 1.0,
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            _repo.targetCount > 0
+                                                ? l10n.targetCount(
+                                                    _repo.targetCount,
+                                                  )
+                                                : l10n.freeCount,
+                                            style: TextStyle(
+                                              fontSize: isCompact ? 13 : 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: isDark
+                                                  ? AppColors.darkTextSecondary
+                                                  : AppColors
+                                                        .lightTextSecondary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: primaryColor.withValues(
+                                                alpha: 0.1,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: Text(
+                                              l10n.tapAnywhereToCount,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: primaryColor,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
