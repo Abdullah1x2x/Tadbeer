@@ -17,6 +17,7 @@ abstract final class HomeWalkthrough {
   static final ayahCard = GlobalKey(debugLabel: 'walkAyah');
   static final quranCard = GlobalKey(debugLabel: 'walkQuran');
   static final searchBar = GlobalKey(debugLabel: 'walkSearch');
+  static final prayerCard = GlobalKey(debugLabel: 'walkPrayer');
   static final homeTab = GlobalKey(debugLabel: 'walkHomeTab');
   static final moreTab = GlobalKey(debugLabel: 'walkMoreTab');
 
@@ -73,6 +74,7 @@ class _WalkthroughState extends State<_Walkthrough> {
       l10n.walkSearchTitle,
       l10n.walkSearchBody,
     ),
+    _Step([HomeWalkthrough.prayerCard], l10n.prayerTimes, l10n.tourPrayerBody),
     _Step(
       [HomeWalkthrough.homeTab, HomeWalkthrough.moreTab],
       l10n.walkTabsTitle,

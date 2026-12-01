@@ -19,29 +19,36 @@ void main() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
-  test('enabling twice keeps one reminder; disabling removes it', () async {
-    await AdhkarReminders.enable(
-      AdhkarCategory.morning,
-      const TimeOfDay(hour: 6, minute: 0),
-      'أذكار الصباح',
-    );
-    await AdhkarReminders.enable(
-      AdhkarCategory.morning,
-      const TimeOfDay(hour: 5, minute: 30),
-      'أذكار الصباح',
-    );
+  test(
+    'enabling twice keeps one reminder; disabling preserves its time',
+    () async {
+      await AdhkarReminders.enable(
+        AdhkarCategory.morning,
+        const TimeOfDay(hour: 6, minute: 0),
+        'أذكار الصباح',
+      );
+      await AdhkarReminders.enable(
+        AdhkarCategory.morning,
+        const TimeOfDay(hour: 5, minute: 30),
+        'أذكار الصباح',
+      );
 
-    final morning = AdhkarReminders.reminderFor(AdhkarCategory.morning);
-    expect(morning?.hour, 5);
-    expect(
-      UserDataStore.instance.reminders.where((r) => r.id == 'adhkar_morning'),
-      hasLength(1),
-    );
-    expect(AdhkarReminders.reminderFor(AdhkarCategory.evening), isNull);
+      final morning = AdhkarReminders.reminderFor(AdhkarCategory.morning);
+      expect(morning?.hour, 5);
+      expect(
+        UserDataStore.instance.reminders.where((r) => r.id == 'adhkar_morning'),
+        hasLength(1),
+      );
+      expect(AdhkarReminders.reminderFor(AdhkarCategory.evening), isNull);
 
-    await AdhkarReminders.disable(AdhkarCategory.morning);
-    expect(AdhkarReminders.reminderFor(AdhkarCategory.morning), isNull);
-  });
+      await AdhkarReminders.disable(AdhkarCategory.morning);
+      expect(
+        AdhkarReminders.reminderFor(AdhkarCategory.morning)?.isEnabled,
+        isFalse,
+      );
+      expect(AdhkarReminders.reminderFor(AdhkarCategory.morning)?.minute, 30);
+    },
+  );
 
   testWidgets('switching a reminder on starts at the default time', (
     tester,

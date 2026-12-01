@@ -71,6 +71,7 @@ Packages explicitly declared in [`pubspec.yaml`](pubspec.yaml) and bundled into 
 | **`flutter_pdfview`** | `1.4.5` | Native PDF viewer rendering for Islamic books and pamphlets | Apache-2.0 | Copyright 2018 Endre Zibolen. |
 | **`flutter_timezone`** | `5.1.1` | Local device timezone resolution | Apache-2.0 | flutter_timezone Authors. |
 | **`gal`** | `2.3.3` | Saving ayah cards to the device's Photos | BSD-3-Clause | Copyright (c) 2023 Midori Design Studio. |
+| **`adhan_dart`** | `2.0.2` | On-device astronomical prayer times | MIT | Copyright (c) 2020 prayer-timetable. |
 | **`geolocator`** | `14.0.1` | On-device GPS location for the Qibla direction | MIT | Copyright (c) 2018 Baseflow. |
 | **`home_widget`** | `0.10.0` | Home-screen widget with the ayah of the day | BSD-3-Clause | Copyright (c) 2020, Anton Borries. |
 | **`intl`** | `0.20.3` | Date and number formatting | BSD-3-Clause | Copyright 2013, the Dart project authors. |
@@ -252,3 +253,7 @@ This document certifies that **Tadbeer (`تَدبِير`)**:
 1. **Contains zero licensing conflicts**, and all direct and platform dependencies are legally compatible with the primary [MIT License](LICENSE).
 2. **Complies fully with store distribution criteria**:
    - **F-Droid:** 100% compliant with Free and Open Source Software (FOSS) criteria, free of proprietary binaries or anti-features.
+
+## GeoNames city index
+
+The offline city index in `assets/prayer/cities.json.gz` is derived from [GeoNames cities15000](https://download.geonames.org/export/dump/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tadbeer selects a subset of fields and includes Arabic alternate names where available.

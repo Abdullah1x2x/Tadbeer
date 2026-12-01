@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tadbeer/app/localization.dart';
-import 'package:tadbeer/features/reminders/local_reminder_service.dart';
 import 'package:tadbeer/data/storage/user_data_store.dart';
 import 'package:tadbeer/data/models/reminder_model.dart';
 import 'package:tadbeer/features/reminders/reminders_screen.dart';
-import 'package:tadbeer/core/design_system/app_icons.dart';
 
 void main() {
   Widget buildTestWidget(Widget child) {
@@ -96,69 +94,75 @@ void main() {
       expect(ReminderItem.formatTime12Hour(13, 5), '٠١:٠٥ م');
     });
 
-    testWidgets(
-      'RemindersScreen supports choosing between Notification and Alarm modes',
-      (tester) async {
-        await tester.pumpWidget(buildTestWidget(const RemindersScreen()));
-        await tester.pumpAndSettle();
+    testWidgets('preset alarm leaves the saved notification independent', (
+      tester,
+    ) async {
+      final existing = ReminderItem(
+        id: 'adhkar_morning',
+        title: 'أذكار الصباح',
+        hour: 6,
+        minute: 0,
+        repeatMode: ReminderRepeatMode.daily,
+        createdAt: DateTime(2026, 1, 1),
+      );
+      await UserDataStore.instance.putReminder(existing);
+      await tester.pumpWidget(buildTestWidget(const RemindersScreen()));
+      await tester.pumpAndSettle();
 
-        // Initially empty state is shown
-        expect(find.text('لا توجد تنبيهات قراءة مضافة'), findsOneWidget);
+      expect(find.text('تنبيهات جاهزة'), findsOneWidget);
+      expect(find.text('إضافة تنبيه'), findsOneWidget);
+      expect(find.text('إضافة تذكير'), findsNothing);
+      expect(find.text('جرّب المنبّه الآن'), findsOneWidget);
 
-        // Tap Test Notification menu in AppBar and choose standard notification
-        final testBtn = find.byIcon(AppIcons.bellRinging);
-        expect(testBtn, findsOneWidget);
-        await tester.tap(testBtn);
-        await tester.pumpAndSettle();
-        expect(find.text('تجربة إشعار الآن'), findsOneWidget);
-        expect(find.text('تجربة منبه الآن'), findsOneWidget);
+      final eveningAlarm = find.widgetWithText(Card, 'أذكار المساء');
+      await tester.tap(
+        find.descendant(of: eveningAlarm, matching: find.text('تعديل الوقت')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pop(const TimeOfDay(hour: 18, minute: 15));
+      await tester.pumpAndSettle();
+      final edited = UserDataStore.instance.reminders.singleWhere(
+        (r) => r.id == presetAlarmId('adhkar_evening'),
+      );
+      expect(edited.time, const TimeOfDay(hour: 18, minute: 15));
+      expect(edited.isEnabled, isFalse);
 
-        await tester.tap(find.text('تجربة إشعار الآن'));
-        await tester.pumpAndSettle();
-        expect(
-          find.textContaining('تم إرسال إشعار تجريبي الآن'),
-          findsOneWidget,
-        );
+      await tester.tap(find.widgetWithText(SwitchListTile, 'أذكار الصباح'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إبقاء الاثنين'));
+      await tester.pumpAndSettle();
 
-        // Tap Add Reminder FAB
-        await tester.tap(find.byIcon(AppIcons.alarm));
-        await tester.pumpAndSettle();
+      final saved = {for (final r in UserDataStore.instance.reminders) r.id: r};
+      expect(saved[existing.id], same(existing));
+      expect(
+        saved[presetAlarmId(existing.id)]?.alertType,
+        ReminderAlertType.alarm,
+      );
+      expect(saved[presetAlarmId(existing.id)]?.isEnabled, isTrue);
 
-        // Verify both alert type options exist in dialog
-        expect(find.text('إشعار'), findsOneWidget);
-        expect(find.text('منبه'), findsOneWidget);
-
-        // Select Alarm mode (منبه)
-        await tester.tap(find.text('منبه'));
-        await tester.pumpAndSettle();
-
-        // Enter reminder title and save
-        final titleField = find.byType(TextField).last;
-        await tester.enterText(titleField, 'ورد السحر');
-        await tester.tap(find.text('حفظ'));
-        await tester.pumpAndSettle();
-
-        // Verify reminder is stored as Alarm and rendered with منبه badge
-        expect(UserDataStore.instance.reminders.length, 1);
-        expect(
-          UserDataStore.instance.reminders.first.alertType,
-          ReminderAlertType.alarm,
-        );
-        expect(find.text('ورد السحر'), findsOneWidget);
-        expect(find.textContaining('منبه •'), findsOneWidget);
-
-        // Toggle switch off
-        final switchFinder = find.byType(Switch);
-        expect(switchFinder, findsOneWidget);
-        await tester.tap(switchFinder);
-        await tester.pumpAndSettle();
-        expect(UserDataStore.instance.reminders.first.isEnabled, isFalse);
-
-        // Sync all reminders without throwing
-        await LocalReminderService.instance.syncAllReminders(
-          UserDataStore.instance.reminders,
-        );
-      },
-    );
+      await tester.tap(find.text('الإشعارات'));
+      await tester.pumpAndSettle();
+      expect(find.text('إضافة تذكير'), findsOneWidget);
+      final count = UserDataStore.instance.reminders.length;
+      await tester.tap(find.text('جرّب التذكير الآن'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SimpleDialog), findsNothing);
+      expect(find.textContaining('تم إرسال إشعار تجريبي الآن'), findsOneWidget);
+      expect(UserDataStore.instance.reminders.length, count);
+      expect(find.text('المنبّهات المحفوظة'), findsNothing);
+      await tester.tap(find.text('إضافة تذكير'));
+      await tester.pumpAndSettle();
+      expect(find.text('منبه'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'ورد السحر');
+      await tester.tap(find.text('حفظ'));
+      await tester.pumpAndSettle();
+      final custom = UserDataStore.instance.reminders.singleWhere(
+        (r) => r.title == 'ورد السحر',
+      );
+      expect(custom.alertType, ReminderAlertType.notification);
+    });
   });
 }

@@ -42,6 +42,19 @@ class QcfPageBody extends StatefulWidget {
   /// يظهر حتى يجهز التخطيط، أو إن خلا من الصفحة.
   final Widget fallback;
 
+  static Future<void> preparePage(
+    int pageNumber, {
+    required bool Function() shouldContinue,
+  }) => _QcfPageBodyState._preparePage(pageNumber, shouldContinue);
+
+  @visibleForTesting
+  static Object? debugCachedLineFitsFor(int pageNumber) {
+    for (final entry in _QcfPageBodyState._pageFits.entries) {
+      if (entry.key.$1 == pageNumber) return entry.value;
+    }
+    return null;
+  }
+
   /// البسملة بنص Digital Khatt، بترتيب علاماته كما في مصدره (الشدة قبل الفتحة).
   static const digitalKhattBasmala =
       '\u0628\u0650\u0633\u0652\u0645\u0650 '
@@ -124,13 +137,14 @@ class _QcfPageBodyState extends State<QcfPageBody> {
 
   late Future<void> _ready;
 
-  QcfLayout get _layout => QcfLayout.instance;
+  static QcfLayout get _layout => QcfLayout.instance;
 
-  /// مدّ كل سطر بحسب رقمه وحجم الخط وعرض الصفحة.
-  final Map<(int, double, double), _LineFit> _fits = {};
+  /// تحتفظ بنتائج مدّ الأسطر عند إخراج الصفحة من شجرة العرض.
+  static const _pageFitsLimit = 12;
+  static final _pageFits = <(int, double, double), Map<int, _LineFit>>{};
 
   /// عرض حرف التطويل بكل حجم خط.
-  final Map<double, double> _tatweelWidths = {};
+  static final Map<double, double> _tatweelWidths = {};
 
   @override
   void dispose() {
@@ -152,25 +166,73 @@ class _QcfPageBodyState extends State<QcfPageBody> {
     _ready = _layout.init();
   }
 
-  @override
-  void didUpdateWidget(QcfPageBody old) {
-    super.didUpdateWidget(old);
-    if (old.pageNumber != widget.pageNumber) _fits.clear();
+  static double _probeLine(QcfLine line) =>
+      _textWidth(line.words.map((word) => word.code).join(' '), _probe);
+
+  static double _measure(int pageNumber, List<QcfLine> lines) =>
+      _widestLines.putIfAbsent(pageNumber, () {
+        var widest = 1.0;
+        for (final line in lines) {
+          if (line.kind == QcfLineKind.words) {
+            widest = math.max(widest, _probeLine(line));
+          }
+        }
+        return widest;
+      });
+
+  static double _pageFontSize(double widest) => math.min(
+    _probe * _pageWidth / _typicalWidest,
+    _probe * _pageWidth / widest * _squeeze,
+  );
+
+  static Map<int, _LineFit> _fitsFor(
+    int pageNumber,
+    double size,
+    double width,
+  ) {
+    final key = (pageNumber, size, width);
+    final fits = _pageFits.remove(key) ?? <int, _LineFit>{};
+    _pageFits[key] = fits;
+    if (_pageFits.length > _pageFitsLimit) {
+      _pageFits.remove(_pageFits.keys.first);
+    }
+    return fits;
   }
 
-  /// أعرض سطر في الصفحة بحجم [_probe].
-  double _measure(List<QcfLine> lines) {
-    final known = _widestLines[widget.pageNumber];
-    if (known != null) return known;
-    var widest = 1.0;
-    for (final line in lines) {
-      if (line.kind != QcfLineKind.words) continue;
-      widest = math.max(
-        widest,
-        _textWidth(line.words.map((w) => w.code).join(' '), _probe),
-      );
+  /// يُمهل الواجهة بين الأسطر كي تستجيب لبداية السحب.
+  static Future<void> _preparePage(
+    int pageNumber,
+    bool Function() shouldContinue,
+  ) async {
+    if (!shouldContinue()) return;
+    try {
+      await _layout.init();
+    } catch (_) {
+      return;
     }
-    return _widestLines[widget.pageNumber] = widest;
+    final lines = _layout.page(pageNumber);
+    if (lines.isEmpty || !shouldContinue()) return;
+
+    if (!_widestLines.containsKey(pageNumber)) {
+      var widest = 1.0;
+      for (final line in lines) {
+        if (_widestLines.containsKey(pageNumber)) break;
+        if (line.kind != QcfLineKind.words) continue;
+        await Future<void>.delayed(const Duration(milliseconds: 4));
+        if (!shouldContinue()) return;
+        widest = math.max(widest, _probeLine(line));
+      }
+      _widestLines.putIfAbsent(pageNumber, () => widest);
+    }
+
+    final size = _pageFontSize(_widestLines[pageNumber]!);
+    final fits = _fitsFor(pageNumber, size, _pageWidth);
+    for (final (index, line) in lines.indexed) {
+      if (line.kind != QcfLineKind.words || fits.containsKey(index)) continue;
+      await Future<void>.delayed(const Duration(milliseconds: 4));
+      if (!shouldContinue()) return;
+      fits[index] ??= _fitLine(pageNumber, index, line, size, _pageWidth);
+    }
   }
 
   @override
@@ -189,13 +251,7 @@ class _QcfPageBodyState extends State<QcfPageBody> {
   Widget _page(BuildContext context) {
     final lines = _layout.page(widget.pageNumber);
     if (lines.isEmpty) return widget.fallback;
-    final widest = _measure(lines);
-    // حجم واحد لكل الصفحات بالعرض الثابت؛ والصفحة ذات السطر الأعرض تُضغط
-    // أسطرها قليلاً، ولا تصغر إلا إن زاد الضغط على [_squeeze].
-    final size = math.min(
-      _probe * _pageWidth / _typicalWidest,
-      _probe * _pageWidth / widest * _squeeze,
-    );
+    final size = _pageFontSize(_measure(widget.pageNumber, lines));
     return LayoutBuilder(
       builder: (context, box) {
         // تكبير الصفحة لتملأ عرض الشاشة، أو أقل إن لم يتسع لها ارتفاعها.
@@ -237,6 +293,7 @@ class _QcfPageBodyState extends State<QcfPageBody> {
             math.max(size * _lineHeight, box.maxHeight / lines.length),
             size * _lineHeight * 1.25,
           );
+    final fits = _fitsFor(widget.pageNumber, size, box.maxWidth);
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -245,7 +302,7 @@ class _QcfPageBodyState extends State<QcfPageBody> {
             height: slot,
             child: Center(
               child: line.kind == QcfLineKind.words
-                  ? _justified(i, line, size, box.maxWidth)
+                  ? _justified(i, line, size, box.maxWidth, fits)
                   : _line(line, size),
             ),
           ),
@@ -261,7 +318,7 @@ class _QcfPageBodyState extends State<QcfPageBody> {
       if (words.isEmpty) return;
       children.add(
         Text.rich(
-          _spans(words, size),
+          _spans(words, size, state: this),
           textAlign: TextAlign.justify,
           textDirection: TextDirection.rtl,
         ),
@@ -317,15 +374,22 @@ class _QcfPageBodyState extends State<QcfPageBody> {
 
   /// سطر Digital Khatt رقم [index] يملأ [width]: كشيدة لأغلب نقصه وتباعد للباقي،
   /// أو ضغط أفقي خفيف إن زاد. وآخر سطر في السورة يبقى في الوسط كالمطبوع.
-  Widget _justified(int index, QcfLine line, double size, double width) {
-    final fit = _fits[(index, size, width)] ??= _fitLine(
+  Widget _justified(
+    int index,
+    QcfLine line,
+    double size,
+    double width,
+    Map<int, _LineFit> fits,
+  ) {
+    final fit = fits[index] ??= _fitLine(
+      widget.pageNumber,
       index,
       line,
       size,
       width,
     );
     final text = Text.rich(
-      _spans(line.words, size, fit: fit),
+      _spans(line.words, size, fit: fit, state: this),
       maxLines: 1,
       softWrap: false,
       // بمحاذاة غير اليسار يُعاد رصف السطر بعرضه المقيس نفسه، وقد ينقص عنه بكسر
@@ -342,11 +406,17 @@ class _QcfPageBodyState extends State<QcfPageBody> {
     return Transform.scale(scaleX: fit.squeeze, child: unclipped);
   }
 
-  _LineFit _fitLine(int index, QcfLine line, double size, double width) {
+  static _LineFit _fitLine(
+    int pageNumber,
+    int index,
+    QcfLine line,
+    double size,
+    double width,
+  ) {
     // يُقاس السطر بمقاطعه كما تُرسم وبتباعدها، فلا يختلف المقيس عن المرسوم.
     double measure(_LineFit fit) {
       final painter = TextPainter(
-        text: _spans(line.words, size, fit: fit, measuring: true),
+        text: _spans(line.words, size, fit: fit),
         textDirection: TextDirection.rtl,
         textAlign: TextAlign.left,
         maxLines: 1,
@@ -358,7 +428,9 @@ class _QcfPageBodyState extends State<QcfPageBody> {
 
     final natural = measure(_LineFit.centred);
     if (natural >= width) return _LineFit(const {}, 0, width / natural);
-    if (widget.pageNumber <= 2 || _endsSurah(index)) return _LineFit.centred;
+    if (pageNumber <= 2 || _endsSurah(pageNumber, index)) {
+      return _LineFit.centred;
+    }
     final codes = [for (final w in line.words) w.code];
     final gaps = codes.length - 1;
     final tatweelWidth = _tatweelWidths[size] ??=
@@ -395,16 +467,16 @@ class _QcfPageBodyState extends State<QcfPageBody> {
 
   /// هل سطر الكلمات [index] آخر سطر في سورته: يليه عنوان سورة، أو هو آخر
   /// الصفحة والتالية تبدأ بعنوان، أو آخر المصحف.
-  bool _endsSurah(int index) {
-    final lines = _layout.page(widget.pageNumber);
+  static bool _endsSurah(int pageNumber, int index) {
+    final lines = _layout.page(pageNumber);
     if (index + 1 < lines.length) {
       return lines[index + 1].kind == QcfLineKind.surahHeader;
     }
-    final next = _layout.page(widget.pageNumber + 1);
+    final next = _layout.page(pageNumber + 1);
     return next.isEmpty || next.first.kind == QcfLineKind.surahHeader;
   }
 
-  double _textWidth(String text, double size) {
+  static double _textWidth(String text, double size) {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
@@ -449,12 +521,12 @@ class _QcfPageBodyState extends State<QcfPageBody> {
   /// مقطع لكل آية، فالنقر في أي موضع منها يختارها.
   ///
   /// [fit] يمدّ سطر Digital Khatt: كلماته بالكشيدة وتباعده، دون فراغ في آخره.
-  /// و[measuring] للقياس وحده: بلا نقر ولا تسمية ولا أيقونات.
-  TextSpan _spans(
+  /// وعند القياس يُبنى المقطع بلا نقر ولا تسمية ولا أيقونات.
+  static TextSpan _spans(
     List<QcfWord> words,
     double size, {
     _LineFit? fit,
-    bool measuring = false,
+    _QcfPageBodyState? state,
   }) {
     final runs = <InlineSpan>[];
     String codeOf(QcfWord w) => fit?.stretched[w] ?? w.code;
@@ -477,13 +549,13 @@ class _QcfPageBodyState extends State<QcfPageBody> {
         }
         i++;
       }
-      final ayah = measuring
+      final ayah = state == null
           ? null
           : QuranRepository.instance.getAyah(first.surah, first.ayah);
-      final recognizer = ayah == null ? null : widget.recognizerFor(ayah);
-      final background = measuring
+      final recognizer = ayah == null
           ? null
-          : widget.backgroundFor(first.surah, first.ayah);
+          : state!.widget.recognizerFor(ayah);
+      final background = state?.widget.backgroundFor(first.surah, first.ayah);
       if (text.isNotEmpty) {
         runs.add(
           TextSpan(
@@ -492,7 +564,7 @@ class _QcfPageBodyState extends State<QcfPageBody> {
             semanticsLabel:
                 ayah == null || !SemanticsBinding.instance.semanticsEnabled
                 ? null
-                : _spokenWords(ayah, words.sublist(start, i)),
+                : state!._spokenWords(ayah, words.sublist(start, i)),
             recognizer: recognizer,
             style: TextStyle(backgroundColor: background),
           ),
@@ -501,9 +573,9 @@ class _QcfPageBodyState extends State<QcfPageBody> {
       if (end != null) {
         // علامة رقم الآية تصير ذهبية على الآيات التي علّمها القارئ، وفوقها
         // أيقونات ما عليها.
-        final markers = measuring
-            ? const <(IconData, Color)>[]
-            : widget.markersFor(first.surah, first.ayah);
+        final markers =
+            state?.widget.markersFor(first.surah, first.ayah) ??
+            const <(IconData, Color)>[];
         runs.add(
           TextSpan(
             text: end,
@@ -511,7 +583,9 @@ class _QcfPageBodyState extends State<QcfPageBody> {
             recognizer: recognizer,
             style: TextStyle(
               backgroundColor: background,
-              color: markers.isEmpty ? widget.numberColor : widget.markerColor,
+              color: markers.isEmpty
+                  ? state?.widget.numberColor
+                  : state?.widget.markerColor,
             ),
           ),
         );
@@ -540,7 +614,7 @@ class _QcfPageBodyState extends State<QcfPageBody> {
         fontSize: size,
         height: _lineHeight,
         wordSpacing: fit?.spacing ?? 0,
-        color: widget.textColor,
+        color: state?.widget.textColor,
       ),
       children: runs,
     );

@@ -553,7 +553,12 @@ class RemindersSearchProvider implements SearchProvider {
         onTap: (ctx) {
           Navigator.push(
             ctx,
-            MaterialPageRoute(builder: (_) => const RemindersScreen()),
+            MaterialPageRoute(
+              builder: (_) => RemindersScreen(
+                showNotifications:
+                    r.alertType == ReminderAlertType.notification,
+              ),
+            ),
           );
         },
       );

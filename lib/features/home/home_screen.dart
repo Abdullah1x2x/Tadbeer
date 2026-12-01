@@ -12,6 +12,7 @@ import '../ayah_links/screens/ayah_links_screen.dart';
 import '../books/screens/books_screen.dart';
 import '../continue/continue_card.dart';
 import '../daily/ayah_of_day_card.dart';
+import '../prayer/prayer_times_screen.dart';
 import '../journey/journey_screen.dart';
 
 import 'package:flutter_islamic_icons/flutter_islamic_icons.dart';
@@ -55,8 +56,8 @@ class HomeScreen extends StatelessWidget {
                 final paddingH = isVeryCompact
                     ? 14.0
                     : (isCompact ? 18.0 : 20.0);
-                final paddingV = isVeryCompact ? 6.0 : 10.0;
-                final gap = isVeryCompact ? 8.0 : (isCompact ? 10.0 : 12.0);
+                final paddingV = isVeryCompact ? 4.0 : 8.0;
+                final gap = isVeryCompact ? 3.0 : (isCompact ? 6.0 : 7.0);
 
                 // الصفحة بقدر الشاشة ولا تُمرّر: بطاقة الآية تأخذ ما تتركه
                 // البطاقات الأخرى. وإن قلّ ذلك عن أطول آية اليوم (شاشة قصيرة
@@ -90,6 +91,8 @@ class HomeScreen extends StatelessWidget {
                               isVeryCompact: isVeryCompact,
                             ),
                           ),
+                          SizedBox(height: gap),
+                          HomePrayerStrip(key: HomeWalkthrough.prayerCard),
                           SizedBox(height: gap),
 
                           // آية اليوم مع سؤال تدبر، بما بقي من الارتفاع.

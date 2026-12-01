@@ -152,6 +152,324 @@ abstract class AppLocalizations {
   /// **'الإعدادات'**
   String get settings;
 
+  /// No description provided for @salawatReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير الصلاة على النبي وعلى آله'**
+  String get salawatReminder;
+
+  /// No description provided for @readyReminders.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيهات جاهزة'**
+  String get readyReminders;
+
+  /// No description provided for @customReminders.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيهات مخصّصة'**
+  String get customReminders;
+
+  /// No description provided for @portionReminderPreset.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورد الختمة'**
+  String get portionReminderPreset;
+
+  /// No description provided for @portionReminderRequiresPlan.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ ختمة لتفعيل هذا التنبيه'**
+  String get portionReminderRequiresPlan;
+
+  /// No description provided for @configureRepeat.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضبط التكرار'**
+  String get configureRepeat;
+
+  /// No description provided for @notificationReminders.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإشعارات'**
+  String get notificationReminders;
+
+  /// No description provided for @intervalRepeat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار'**
+  String get intervalRepeat;
+
+  /// No description provided for @salawatReadAloud.
+  ///
+  /// In ar, this message translates to:
+  /// **'قراءة الصيغة بصوت'**
+  String get salawatReadAloud;
+
+  /// No description provided for @salawatNotificationTone.
+  ///
+  /// In ar, this message translates to:
+  /// **'نغمة الإشعارات'**
+  String get salawatNotificationTone;
+
+  /// No description provided for @customReminderInterval.
+  ///
+  /// In ar, this message translates to:
+  /// **'مدة مخصصة بالدقائق'**
+  String get customReminderInterval;
+
+  /// No description provided for @invalidReminderInterval.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل عدد دقائق أكبر من صفر.'**
+  String get invalidReminderInterval;
+
+  /// No description provided for @salawatIntervalLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفاصل بين التذكيرات'**
+  String get salawatIntervalLabel;
+
+  /// No description provided for @salawatInterval.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل {minutes} دقيقة'**
+  String salawatInterval(String minutes);
+
+  /// No description provided for @salawatToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم'**
+  String get salawatToday;
+
+  /// No description provided for @salawatTomorrow.
+  ///
+  /// In ar, this message translates to:
+  /// **'غدًا'**
+  String get salawatTomorrow;
+
+  /// No description provided for @notificationRemindersDescription.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضبط إشعارًا لمرة واحدة أو بالتكرار.'**
+  String get notificationRemindersDescription;
+
+  /// No description provided for @alarmPresetsDescription.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّل منبّهًا جاهزًا وعدّل وقته، أو أضف منبّهًا بموعد تختاره.'**
+  String get alarmPresetsDescription;
+
+  /// No description provided for @reminderCenterCardHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'منبّهات وإشعارات'**
+  String get reminderCenterCardHint;
+
+  /// No description provided for @reminderCenterTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التنبيهات'**
+  String get reminderCenterTitle;
+
+  /// No description provided for @addNotificationReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة تذكير'**
+  String get addNotificationReminder;
+
+  /// No description provided for @editNotificationReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل التذكير'**
+  String get editNotificationReminder;
+
+  /// No description provided for @overlappingReminderTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'منبّه وإشعار في الموعد نفسه'**
+  String get overlappingReminderTitle;
+
+  /// No description provided for @overlappingReminderBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوجد إشعار مفعّل لهذا الخيار في الموعد نفسه. هل تريد تشغيل المنبّه وحده أم استقبال الاثنين؟'**
+  String get overlappingReminderBody;
+
+  /// No description provided for @useAlarmOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'تشغيل المنبّه وحده'**
+  String get useAlarmOnly;
+
+  /// No description provided for @keepBothReminders.
+  ///
+  /// In ar, this message translates to:
+  /// **'إبقاء الاثنين'**
+  String get keepBothReminders;
+
+  /// No description provided for @savedAlarms.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنبّهات المحفوظة'**
+  String get savedAlarms;
+
+  /// No description provided for @savedNotifications.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإشعارات المحفوظة'**
+  String get savedNotifications;
+
+  /// No description provided for @salawatPreview.
+  ///
+  /// In ar, this message translates to:
+  /// **'استمع للتسجيل'**
+  String get salawatPreview;
+
+  /// No description provided for @salawatPreviewStop.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف الاستماع'**
+  String get salawatPreviewStop;
+
+  /// No description provided for @salawatPreviewFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تشغيل التسجيل'**
+  String get salawatPreviewFailed;
+
+  /// No description provided for @salawatEveryHour.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل ساعة'**
+  String get salawatEveryHour;
+
+  /// No description provided for @salawatEveryTwoHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل ساعتين'**
+  String get salawatEveryTwoHours;
+
+  /// No description provided for @salawatShortInterval.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل {minutes} دقائق'**
+  String salawatShortInterval(String minutes);
+
+  /// No description provided for @salawatEveryThreeHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل ثلاث ساعات'**
+  String get salawatEveryThreeHours;
+
+  /// No description provided for @salawatEveryFourHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل أربع ساعات'**
+  String get salawatEveryFourHours;
+
+  /// No description provided for @reminderScheduleFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظ الإعداد، وتعذّرت جدولة التنبيه على الجهاز.'**
+  String get reminderScheduleFailed;
+
+  /// No description provided for @reminderPlatformUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'جدولة التنبيهات غير متاحة على هذا الجهاز.'**
+  String get reminderPlatformUnavailable;
+
+  /// No description provided for @testReminderNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب التذكير الآن'**
+  String get testReminderNow;
+
+  /// No description provided for @editPresetAlarmTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل الوقت'**
+  String get editPresetAlarmTime;
+
+  /// No description provided for @guideAlarmsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التنبيهات'**
+  String get guideAlarmsTitle;
+
+  /// No description provided for @guidePrayerLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر مدينتك أو اضغط «استخدم موقعي». يعرض الجدول مواقيت اليوم، ويعرض كرت الرئيسية الصلاة القادمة والوقت المتبقي. استخدم الأسهم لعرض يوم آخر، ومن «إشعارات الصلاة» شغّل أو أوقف إشعارات الصلوات الخمس.'**
+  String get guidePrayerLocation;
+
+  /// No description provided for @guidePrayerAdjustment.
+  ///
+  /// In ar, this message translates to:
+  /// **'من «إعدادات المواقيت» اختر الصلاة ووقت دخولها اليوم حسب تقويم منطقتك. راجع الوقت المحسوب والمعدّل قبل الحفظ. يُطبّق فرق الدقائق كل يوم، ويمكنك العودة للوقت المحسوب.'**
+  String get guidePrayerAdjustment;
+
+  /// No description provided for @guidePrayerAdvanced.
+  ///
+  /// In ar, this message translates to:
+  /// **'يقترح تدبير طريقة الحساب حسب موقعك. من «خيارات متقدمة» يمكنك تغييرها أو تفعيل طريقة العصر الحنفية. تظهر ملاحظة عندما يكون الوقت قابلًا للتقدير.'**
+  String get guidePrayerAdvanced;
+
+  /// No description provided for @tourPrayerBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر مدينتك أو استخدم موقعك. يعرض كرت الرئيسية الصلاة القادمة والوقت المتبقي. اضغط عليه للجدول وإعدادات تعديل المواقيت.'**
+  String get tourPrayerBody;
+
+  /// No description provided for @whatsNewTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما الجديد في تدبير؟'**
+  String get whatsNewTitle;
+
+  /// No description provided for @whatsNewPrayerBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تظهر الصلاة القادمة في الرئيسية. بعد اختيار الموقع، تكون إشعارات الصلوات الخمس مفعّلة افتراضيًا. يمكنك إيقاف إشعارات الصلوات الخمس من صفحة المواقيت.'**
+  String get whatsNewPrayerBody;
+
+  /// No description provided for @whatsNewSalawatBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجد التذكير في «المزيد ← التنبيهات ← الإشعارات». اختر مرة واحدة أو التكرار، ثم اختر قراءة الصيغة أو نغمة الإشعارات.'**
+  String get whatsNewSalawatBody;
+
+  /// No description provided for @whatsNewOpenPrayer.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح مواقيت الصلاة'**
+  String get whatsNewOpenPrayer;
+
+  /// No description provided for @whatsNewOpenSalawat.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح الإشعارات'**
+  String get whatsNewOpenSalawat;
+
+  /// No description provided for @tourAlertsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التنبيهات والإشعارات'**
+  String get tourAlertsTitle;
+
+  /// No description provided for @tourAlertsBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'من «المزيد ← التنبيهات»، عدّل وقت منبّه جاهز أو أضف منبّهًا. في «الإشعارات»، اضبط تذكير الصلاة على النبي وعلى آله لمرة واحدة أو بالتكرار، واختر قراءة الصيغة أو نغمة الإشعارات.'**
+  String get tourAlertsBody;
+
+  /// No description provided for @guideAlarmsBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّل منبّهًا جاهزًا وعدّل وقته من بطاقته، أو اضغط «إضافة تنبيه» لضبط منبّه خاص بك. استخدم «جرّب المنبّه الآن» لسماع الرنين.'**
+  String get guideAlarmsBody;
+
   /// No description provided for @reminders.
   ///
   /// In ar, this message translates to:
@@ -199,6 +517,366 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'عن تَدبِير'**
   String get about;
+
+  /// No description provided for @prayerTimes.
+  ///
+  /// In ar, this message translates to:
+  /// **'مواقيت الصلاة'**
+  String get prayerTimes;
+
+  /// No description provided for @prayerCardHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'جدول اليوم والصلاة القادمة'**
+  String get prayerCardHint;
+
+  /// No description provided for @prayerMyLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعي'**
+  String get prayerMyLocation;
+
+  /// No description provided for @prayerSetCity.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضبط مدينتك لعرض مواقيت الصلاة'**
+  String get prayerSetCity;
+
+  /// No description provided for @prayerFajr.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفجر'**
+  String get prayerFajr;
+
+  /// No description provided for @prayerSunrise.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشروق'**
+  String get prayerSunrise;
+
+  /// No description provided for @prayerDhuhr.
+  ///
+  /// In ar, this message translates to:
+  /// **'الظهر'**
+  String get prayerDhuhr;
+
+  /// No description provided for @prayerAsr.
+  ///
+  /// In ar, this message translates to:
+  /// **'العصر'**
+  String get prayerAsr;
+
+  /// No description provided for @prayerMaghrib.
+  ///
+  /// In ar, this message translates to:
+  /// **'المغرب'**
+  String get prayerMaghrib;
+
+  /// No description provided for @prayerIsha.
+  ///
+  /// In ar, this message translates to:
+  /// **'العشاء'**
+  String get prayerIsha;
+
+  /// No description provided for @prayerMethodMakkah.
+  ///
+  /// In ar, this message translates to:
+  /// **'أم القرى'**
+  String get prayerMethodMakkah;
+
+  /// No description provided for @prayerMethodEgypt.
+  ///
+  /// In ar, this message translates to:
+  /// **'الهيئة المصرية للمساحة'**
+  String get prayerMethodEgypt;
+
+  /// No description provided for @prayerMethodTurkiye.
+  ///
+  /// In ar, this message translates to:
+  /// **'ديانت التركية'**
+  String get prayerMethodTurkiye;
+
+  /// No description provided for @prayerMethodSingapore.
+  ///
+  /// In ar, this message translates to:
+  /// **'سنغافورة'**
+  String get prayerMethodSingapore;
+
+  /// No description provided for @prayerMethodKarachi.
+  ///
+  /// In ar, this message translates to:
+  /// **'كراتشي'**
+  String get prayerMethodKarachi;
+
+  /// No description provided for @prayerMethodNorthAmerica.
+  ///
+  /// In ar, this message translates to:
+  /// **'أمريكا الشمالية (ISNA)'**
+  String get prayerMethodNorthAmerica;
+
+  /// No description provided for @prayerMethodLeague.
+  ///
+  /// In ar, this message translates to:
+  /// **'رابطة العالم الإسلامي'**
+  String get prayerMethodLeague;
+
+  /// No description provided for @prayerMethodJafari.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجعفري (معهد ليفا)'**
+  String get prayerMethodJafari;
+
+  /// No description provided for @prayerMethodTehran.
+  ///
+  /// In ar, this message translates to:
+  /// **'طهران'**
+  String get prayerMethodTehran;
+
+  /// No description provided for @prayerRemaining.
+  ///
+  /// In ar, this message translates to:
+  /// **'متبقي {hours}:{minutes}'**
+  String prayerRemaining(String hours, String minutes);
+
+  /// No description provided for @prayerRemainingMinutes.
+  ///
+  /// In ar, this message translates to:
+  /// **'باقي {count, plural, =0{أقل من دقيقة} =1{دقيقة} =2{دقيقتان} few{{minutes} دقائق} other{{minutes} دقيقة}}'**
+  String prayerRemainingMinutes(int count, String minutes);
+
+  /// No description provided for @prayerRemainingHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'باقي {hours} س و{minutes} د'**
+  String prayerRemainingHours(String hours, String minutes);
+
+  /// No description provided for @prayerLocationFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحديد الموقع أو توقيته. اختر مدينتك من القائمة.'**
+  String get prayerLocationFailed;
+
+  /// No description provided for @prayerChangeCity.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير المكان'**
+  String get prayerChangeCity;
+
+  /// No description provided for @prayerPreviousDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم السابق'**
+  String get prayerPreviousDay;
+
+  /// No description provided for @prayerNextDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم التالي'**
+  String get prayerNextDay;
+
+  /// No description provided for @prayerToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'مواقيت اليوم'**
+  String get prayerToday;
+
+  /// No description provided for @prayerTimesUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر حساب المواقيت لهذا اليوم. راجع إعدادات المكان وطريقة الحساب أو جدولًا محليًا.'**
+  String get prayerTimesUnavailable;
+
+  /// No description provided for @prayerMayBeEstimated.
+  ///
+  /// In ar, this message translates to:
+  /// **'قد يكون الوقت تقديريًا'**
+  String get prayerMayBeEstimated;
+
+  /// No description provided for @prayerAdjustmentsSkipped.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُطبّق تعديلات الدقائق لهذا اليوم لأنها تتعارض مع ترتيب المواقيت أو الشروق والغروب.'**
+  String get prayerAdjustmentsSkipped;
+
+  /// No description provided for @prayerAdjustmentsInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن حفظ التعديلات لأنها تتعارض مع ترتيب مواقيت اليوم أو الشروق والغروب. راجع الأوقات المعدّلة.'**
+  String get prayerAdjustmentsInvalid;
+
+  /// No description provided for @prayerNotifications.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعارات الصلاة'**
+  String get prayerNotifications;
+
+  /// No description provided for @prayerNotificationsHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعار عند دخول وقت كل صلاة من الصلوات الخمس. تتجدد الجدولة عند فتح التطبيق.'**
+  String get prayerNotificationsHelp;
+
+  /// No description provided for @prayerNotificationsPermission.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح بإشعارات تدبير من إعدادات الجهاز لتصلك إشعارات الصلاة.'**
+  String get prayerNotificationsPermission;
+
+  /// No description provided for @prayerNotificationSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات الإشعارات'**
+  String get prayerNotificationSettings;
+
+  /// No description provided for @prayerExactNotifications.
+  ///
+  /// In ar, this message translates to:
+  /// **'السماح بالتوقيت الدقيق'**
+  String get prayerExactNotifications;
+
+  /// No description provided for @prayerExactNotificationsHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدون هذا الإذن قد يؤخر أندرويد وصول الإشعار.'**
+  String get prayerExactNotificationsHelp;
+
+  /// No description provided for @prayerNotificationTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حان وقت صلاة {prayer}'**
+  String prayerNotificationTitle(String prayer);
+
+  /// No description provided for @prayerEstimatedNotificationTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'موعد صلاة {prayer} قد يكون تقديريًا'**
+  String prayerEstimatedNotificationTitle(String prayer);
+
+  /// No description provided for @prayerEstimatedNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'قد تُقدَّر بعض المواقيت حسب قاعدة خطوط العرض العالية. قارنها بالجدول المحلي.'**
+  String get prayerEstimatedNotice;
+
+  /// No description provided for @prayerCalculation.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة الحساب'**
+  String get prayerCalculation;
+
+  /// No description provided for @prayerUpcoming.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصلاة القادمة'**
+  String get prayerUpcoming;
+
+  /// No description provided for @prayerSearchCity.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن مدينة'**
+  String get prayerSearchCity;
+
+  /// No description provided for @prayerLocating.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ تحديد الموقع…'**
+  String get prayerLocating;
+
+  /// No description provided for @prayerUseLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدم موقعي'**
+  String get prayerUseLocation;
+
+  /// No description provided for @prayerCitiesUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل قائمة المدن'**
+  String get prayerCitiesUnavailable;
+
+  /// No description provided for @prayerHanafiAsr.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة العصر الحنفية'**
+  String get prayerHanafiAsr;
+
+  /// No description provided for @prayerPolarEstimate.
+  ///
+  /// In ar, this message translates to:
+  /// **'التقدير بأقرب يوم مناسب في المناطق القطبية'**
+  String get prayerPolarEstimate;
+
+  /// No description provided for @prayerSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات المواقيت'**
+  String get prayerSettings;
+
+  /// No description provided for @prayerAdvanced.
+  ///
+  /// In ar, this message translates to:
+  /// **'خيارات متقدمة'**
+  String get prayerAdvanced;
+
+  /// No description provided for @prayerCalculationHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'يقترح التطبيق طريقة حسب موقعك. غيّرها إذا كان تقويم منطقتك يعتمد طريقة أخرى. يظهر الفرق عادةً في الفجر والعشاء.'**
+  String get prayerCalculationHelp;
+
+  /// No description provided for @prayerHanafiHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'يحسب دخول العصر في وقتٍ لاحق وفق الطريقة الحنفية.'**
+  String get prayerHanafiHelp;
+
+  /// No description provided for @prayerPolarHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'إذا تعذّر الحساب لهذا اليوم، تُقدَّر المواقيت بناءً على أقرب يوم يمكن حسابها فيه.'**
+  String get prayerPolarHelp;
+
+  /// No description provided for @prayerMinuteAdjustment.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل وقت الصلاة'**
+  String get prayerMinuteAdjustment;
+
+  /// No description provided for @prayerAdjustmentHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر وقت دخول الصلاة اليوم حسب تقويم منطقتك. يُطبَّق فرق الدقائق نفسه كل يوم بعد الحفظ.'**
+  String get prayerAdjustmentHelp;
+
+  /// No description provided for @prayerCalculatedTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوقت المحسوب {time}'**
+  String prayerCalculatedTime(String time);
+
+  /// No description provided for @prayerAdjustedTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحسوب {base}، بعد التعديل {adjusted} ({minutes} دقيقة يوميًا)'**
+  String prayerAdjustedTime(String base, String adjusted, String minutes);
+
+  /// No description provided for @prayerResetAdjustment.
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة للوقت المحسوب'**
+  String get prayerResetAdjustment;
+
+  /// No description provided for @prayerAdjustmentLimit.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر وقتًا في حدود ساعتين من الوقت المحسوب.'**
+  String get prayerAdjustmentLimit;
+
+  /// No description provided for @prayerAdjustmentInvalidTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الوقت غير متاح في هذا اليوم. اختر وقتًا آخر.'**
+  String get prayerAdjustmentInvalidTime;
 
   /// No description provided for @more.
   ///
@@ -1553,7 +2231,7 @@ abstract class AppLocalizations {
   /// No description provided for @testAlarmNow.
   ///
   /// In ar, this message translates to:
-  /// **'تجربة منبه الآن'**
+  /// **'جرّب المنبّه الآن'**
   String get testAlarmNow;
 
   /// No description provided for @testAlarmSentSuccess.
@@ -4221,7 +4899,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideTasbeehBody.
   ///
   /// In ar, this message translates to:
-  /// **'اضغط على الدائرة للعدّ، واختر الهدف ٣٣ أو ١٠٠، ويمكن أن يعدّ عنك تلقائياً وينتقل إلى الذكر التالي.'**
+  /// **'اضغط على الدائرة للعدّ، واختر الهدف ٣٣ أو ١٠٠، ويمكن أن يعدّ عنك تلقائياً وينتقل إلى الذكر التالي. يمكنك السحب خارج دائرة العدّ للتنقّل بين التبويبات.'**
   String get guideTasbeehBody;
 
   /// No description provided for @guideJourneyTitle.
@@ -4239,13 +4917,13 @@ abstract class AppLocalizations {
   /// No description provided for @guideRemindersTitle.
   ///
   /// In ar, this message translates to:
-  /// **'التذكيرات'**
+  /// **'الإشعارات'**
   String get guideRemindersTitle;
 
   /// No description provided for @guideRemindersBody.
   ///
   /// In ar, this message translates to:
-  /// **'اضبط تذكيراً لوردك أو أذكارك في الوقت الذي يناسبك، ويصلك ولو كان التطبيق مغلقاً.'**
+  /// **'فعّل تذكيرًا جاهزًا أو أضف إشعارًا خاصًا بك. اضغط «جرّب التذكير الآن» لإرسال إشعار تجريبي.'**
   String get guideRemindersBody;
 
   /// No description provided for @guideBackupTitle.

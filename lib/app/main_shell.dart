@@ -10,6 +10,7 @@ import '../features/duas/screens/duas_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/onboarding/tour/home_walkthrough.dart';
+import '../features/onboarding/tour/tour_screen.dart';
 import '../features/quran/screens/quran_screen.dart';
 import '../features/quran/widgets/ayah_rosette.dart';
 import '../features/reminders/startup_permissions.dart';
@@ -135,6 +136,7 @@ class _MainShellState extends State<MainShell>
     await StartupPermissions.askOnce(context);
     if (!mounted || _tab != ShellTab.home) return;
     await HomeWalkthrough.showOnce(context);
+    if (mounted && _tab == ShellTab.home) await WhatsNewTour.showOnce(context);
   }
 
   void _onTabRequested() {
@@ -336,10 +338,8 @@ class _MainShellState extends State<MainShell>
                   tween: Tween(end: hidden ? 0 : 1),
                   duration: AppMotion.duration(context, AppMotion.chrome),
                   curve: Curves.easeInOut,
-                  builder: (context, t, child) => Opacity(
-                    opacity: t,
-                    child: child,
-                  ),
+                  builder: (context, t, child) =>
+                      Opacity(opacity: t, child: child),
                   child: bar,
                 ),
               );
@@ -388,12 +388,16 @@ class _UpdateDownloadFloatingBanner extends StatelessWidget {
               final percent = (state.progress != null && totalBytes > 0)
                   ? (state.progress!.progress * 100).toInt()
                   : 0;
-              final progressVal =
-                  totalBytes > 0 ? state.progress?.progress : null;
+              final progressVal = totalBytes > 0
+                  ? state.progress?.progress
+                  : null;
 
               return Container(
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF1E222A) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
@@ -403,7 +407,9 @@ class _UpdateDownloadFloatingBanner extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.3 : 0.08,
+                      ),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -457,7 +463,9 @@ class _UpdateDownloadFloatingBanner extends StatelessWidget {
                               value: progressVal,
                               minHeight: 4,
                               backgroundColor: primary.withValues(alpha: 0.15),
-                              valueColor: AlwaysStoppedAnimation<Color>(primary),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                primary,
+                              ),
                             ),
                           ),
                         ],
@@ -506,7 +514,10 @@ class _UpdateDownloadFloatingBanner extends StatelessWidget {
                 state.updateInfo != null) {
               return Container(
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF1E222A) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
@@ -516,7 +527,9 @@ class _UpdateDownloadFloatingBanner extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.3 : 0.08,
+                      ),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -524,8 +537,11 @@ class _UpdateDownloadFloatingBanner extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(AppIcons.checkCircleFill,
-                        color: Colors.green, size: 18),
+                    const Icon(
+                      AppIcons.checkCircleFill,
+                      color: Colors.green,
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -555,8 +571,10 @@ class _UpdateDownloadFloatingBanner extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
                         foregroundColor: Colors.white,
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         shape: RoundedRectangleBorder(
@@ -566,7 +584,9 @@ class _UpdateDownloadFloatingBanner extends StatelessWidget {
                       child: Text(
                         context.l10n.installAction,
                         style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.bold),
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -577,11 +597,7 @@ class _UpdateDownloadFloatingBanner extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       child: const Padding(
                         padding: EdgeInsets.all(4),
-                        child: Icon(
-                          AppIcons.x,
-                          size: 14,
-                          color: Colors.grey,
-                        ),
+                        child: Icon(AppIcons.x, size: 14, color: Colors.grey),
                       ),
                     ),
                   ],

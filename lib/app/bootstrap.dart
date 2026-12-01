@@ -22,7 +22,10 @@ import '../features/duas/screens/morning_evening_adhkar_screen.dart';
 import '../features/journey/portion_reminder.dart';
 import '../features/journey/streak_reminder.dart';
 import '../features/quran/qcf/qcf_layout.dart';
+import '../features/prayer/prayer_times_screen.dart';
+import '../data/models/reminder_model.dart';
 import '../features/reminders/local_reminder_service.dart';
+import '../features/reminders/reminders_screen.dart';
 import '../features/tasbeeh/tasbeeh_model.dart';
 import '../features/widgets/home_widget_sync.dart';
 import 'app.dart';
@@ -89,6 +92,19 @@ void lockPhonesToPortrait() {
 
 /// يفتح الشاشة التي يشير إليها التذكير المنقور.
 void _openFromReminder(String? payload) {
+  if (payload == LocalReminderService.prayerNotificationPayload) {
+    MainShell.showFromOutside(ShellTab.home)
+        ?.push(MaterialPageRoute(builder: (_) => const PrayerTimesScreen()));
+    return;
+  }
+  if (payload == salawatReminderId) {
+    MainShell.showFromOutside(ShellTab.more)?.push(
+      MaterialPageRoute(
+        builder: (_) => const RemindersScreen(showNotifications: true),
+      ),
+    );
+    return;
+  }
   if (payload == 'adhkar_morning' || payload == 'adhkar_evening') {
     // يفتح الأذكار المطابقة من تبويب الأدعية.
     final navigator = MainShell.showFromOutside(ShellTab.duas);

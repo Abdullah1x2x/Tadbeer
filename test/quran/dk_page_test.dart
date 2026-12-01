@@ -56,6 +56,101 @@ void main() {
       .where((p) => inDigitalKhatt(p.text))
       .where((p) => !p.text.toPlainText().contains('بِسْمِ ٱللَّهِ'));
 
+  testWidgets('Madinah content scales visually and retains ayah taps', (
+    tester,
+  ) async {
+    const page = 3;
+    String? tapped;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: QuranPageView(
+            pageNumber: page,
+            onAyahTap: (ayah) =>
+                tapped = '${ayah.surahNumber}:${ayah.ayahNumber}',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final render = tester.renderObject<RenderBox>(find.byType(QcfPageBody));
+    final left = render.localToGlobal(Offset.zero);
+    final right = render.localToGlobal(Offset(render.size.width, 0));
+    expect((right - left).dx, closeTo(render.size.width * .98, .001));
+
+    final line = lines(tester).first;
+    final boxes = line.getBoxesForSelection(
+      TextSelection(
+        baseOffset: 0,
+        extentOffset: line.text.toPlainText().length,
+      ),
+    );
+    await tester.tapAt(line.localToGlobal(boxes.first.toRect().center));
+    await tester.pumpAndSettle();
+    expect(tapped, isNotNull);
+  });
+
+  testWidgets('recent Madinah pages reuse fitted lines after remounting', (
+    tester,
+  ) async {
+    Future<void> show(int page) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: QuranPageView(key: ValueKey(page), pageNumber: page),
+        ),
+      ),
+    );
+
+    await show(3);
+    final initial = QcfPageBody.debugCachedLineFitsFor(3);
+    expect(initial, isNotNull);
+
+    await show(4);
+    await show(3);
+    expect(QcfPageBody.debugCachedLineFitsFor(3), same(initial));
+
+    for (var page = 20; page < 32; page++) {
+      await show(page);
+    }
+    expect(QcfPageBody.debugCachedLineFitsFor(3), isNull);
+  });
+
+  testWidgets('Madinah prepares a page offscreen and stops when interrupted', (
+    tester,
+  ) async {
+    const prepared = 185;
+    const interrupted = 186;
+    await tester.runAsync(
+      () => QcfPageBody.preparePage(prepared, shouldContinue: () => true),
+    );
+    final fit = QcfPageBody.debugCachedLineFitsFor(prepared);
+    final words = QcfLayout.instance
+        .page(prepared)
+        .where((line) => line.kind == QcfLineKind.words);
+    expect(fit, hasLength(words.length));
+
+    var checks = 0;
+    await tester.runAsync(
+      () => QcfPageBody.preparePage(
+        interrupted,
+        shouldContinue: () => ++checks < 4,
+      ),
+    );
+    expect(QcfPageBody.debugCachedLineFitsFor(interrupted), isNull);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(body: QuranPageView(pageNumber: prepared)),
+      ),
+    );
+    expect(QcfPageBody.debugCachedLineFitsFor(prepared), same(fit));
+    expect(lines(tester), isNotEmpty);
+  });
+
   // A typical phone, and a narrow one (Galaxy S9, 360 wide) with the system
   // font enlarged: the page is sized by its width, so the font setting must not
   // push the lines past the edges.

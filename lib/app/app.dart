@@ -149,7 +149,11 @@ class _TadbeerAppState extends State<TadbeerApp> {
               return Directionality(
                 textDirection: _currentLanguage.direction,
                 // أشرطة المصحف الزجاجية تتشارك خلفية واحدة، فلا تُعاد لكل شريط.
-                child: BackdropGroup(child: child!),
+                child: MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(alwaysUse24HourFormat: false),
+                  child: BackdropGroup(child: child!),
+                ),
               );
             },
             home: _initialThemeChosen

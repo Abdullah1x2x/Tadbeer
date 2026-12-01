@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- The internet serves only the Quran recitation and the update check. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- The Qibla needs only a city-level location. -->
+    <!-- Qibla direction and prayer times need only a city-level location. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Saving share cards to the gallery on Android 10 and older. -->
     <uses-permission

@@ -22,9 +22,11 @@ enum GuideTopic {
   duas,
   tasbeeh,
   journey,
+  alarms,
   reminders,
   backup,
   qibla,
+  prayerTimes,
 }
 
 /// خطوة في شرح قسم: مشهدها، وعنوانها، وشرحها.
@@ -43,10 +45,13 @@ class _GuideStep {
 abstract final class SectionGuide {
   static const _key = 'section_guides';
 
+  @visibleForTesting
+  static bool? debugAutoShowOverride;
+
   /// في الاختبارات لا يظهر شرح من تلقاء نفسه، فلا يحجب الشاشات المختبرة.
   static bool get autoShowAllowed {
     final binding = WidgetsBinding.instance.runtimeType.toString();
-    return !binding.contains('Test');
+    return debugAutoShowOverride ?? !binding.contains('Test');
   }
 
   static bool seen(GuideTopic topic) =>
@@ -198,6 +203,9 @@ abstract final class SectionGuide {
           l10n.guideJourneyBody,
         ),
       ],
+      GuideTopic.alarms => [
+        single(AppIcons.alarm, l10n.guideAlarmsTitle, l10n.guideAlarmsBody),
+      ],
       GuideTopic.reminders => [
         single(
           AppIcons.bellRingingFill,
@@ -210,6 +218,19 @@ abstract final class SectionGuide {
           (t) => QiblaScene(t: t),
           l10n.guideQiblaTitle,
           l10n.guideQiblaBody,
+        ),
+      ],
+      GuideTopic.prayerTimes => [
+        single(AppIcons.sun, l10n.prayerTimes, l10n.guidePrayerLocation),
+        single(
+          AppIcons.clock,
+          l10n.prayerMinuteAdjustment,
+          l10n.guidePrayerAdjustment,
+        ),
+        single(
+          AppIcons.slidersHorizontal,
+          l10n.prayerAdvanced,
+          l10n.guidePrayerAdvanced,
         ),
       ],
       GuideTopic.backup => [
@@ -238,6 +259,14 @@ class _GuideButtonState extends State<GuideButton> {
   void initState() {
     super.initState();
     SectionGuide.showOnce(context, widget.topic);
+  }
+
+  @override
+  void didUpdateWidget(covariant GuideButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.topic != widget.topic) {
+      SectionGuide.showOnce(context, widget.topic);
+    }
   }
 
   @override

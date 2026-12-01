@@ -213,6 +213,7 @@ void main() {
             .downloadApkFile(
               url: 'http://malicious.example.com/update.apk',
               targetFile: target,
+              expectedSha256: 'a' * 64,
             )
             .drain<void>(),
         throwsA(isA<HttpException>()),
@@ -223,6 +224,7 @@ void main() {
             .downloadApkFile(
               url: 'https://untrusted-host.example.com/update.apk',
               targetFile: target,
+              expectedSha256: 'a' * 64,
             )
             .drain<void>(),
         throwsA(isA<HttpException>()),

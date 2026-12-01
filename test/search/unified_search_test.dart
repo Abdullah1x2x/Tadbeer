@@ -426,21 +426,24 @@ void main() {
       expect(find.text('لا توجد نتائج مطابقة'), findsOneWidget);
     });
 
-    testWidgets('RemindersScreen local search filters reminders', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(buildTestWidget(const RemindersScreen()));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'RemindersScreen switches sections without a local search filter',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(buildTestWidget(const RemindersScreen()));
+        await tester.pumpAndSettle();
 
-      // Search field is displayed since reminders exist
-      expect(find.byType(TextField), findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+        expect(find.text('تنبيهات جاهزة'), findsOneWidget);
+        expect(find.text('تذكير الصلاة على النبي وعلى آله'), findsNothing);
 
-      // Filter by non-matching query
-      await tester.enterText(find.byType(TextField), 'تنبيه_غير_موجود_قطعا');
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('الإشعارات'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('لا توجد نتائج مطابقة'), findsOneWidget);
-    });
+        expect(find.byType(TextField), findsNothing);
+        expect(find.text('تنبيهات جاهزة'), findsNothing);
+        expect(find.text('تذكير الصلاة على النبي وعلى آله'), findsOneWidget);
+      },
+    );
 
     testWidgets('HomeScreen prominent search bar navigates to SearchScreen', (
       WidgetTester tester,

@@ -53,10 +53,10 @@ class AppUpdateService {
   static final AppUpdateService instance = AppUpdateService._();
 
   /// الإصدار الحالي المثبت من التطبيق.
-  static const String currentVersion = '1.0.0';
+  static const String currentVersion = '1.1.0';
 
   /// رقم البناء الحالي.
-  static const int currentBuildNumber = 1;
+  static const int currentBuildNumber = 2;
 
   /// مدة الانتظار بين محاولات الفحص التلقائي الناجحة في نفس الجلسة.
   static const Duration silentCheckCooldown = Duration(hours: 2);
@@ -103,6 +103,16 @@ class AppUpdateService {
 
   StreamSubscription<DownloadProgress>? _downloadSub;
 
+  static final _sha256Pattern = RegExp(r'^[a-f0-9]{64}$');
+
+  static String _requireSha256(String value) {
+    final normalized = value.trim().toLowerCase();
+    if (!_sha256Pattern.hasMatch(normalized)) {
+      throw const HttpException('Missing or invalid update SHA-256');
+    }
+    return normalized;
+  }
+
   /// يجلب بيانات التحديث من المستودع عبر HTTP GET مجهول.
   ///
   /// يرمي استثناءً عند تعذر الوصول إلى جميع الروابط أو فشل قراءة الاستجابة.
@@ -133,7 +143,13 @@ class AppUpdateService {
                 .join()
                 .timeout(const Duration(seconds: 6));
             final data = json.decode(jsonStr) as Map<String, dynamic>;
-            return AppUpdateInfo.fromJson(data);
+            final update = AppUpdateInfo.fromJson(data);
+            if ((Platform.isAndroid || _isDesktop) &&
+                update.isNewerThan(currentBuildNumber, currentVersion)) {
+              final abi = Platform.isAndroid ? await _deviceAbi() : null;
+              _requireSha256(update.expectedSha256For(abi: abi));
+            }
+            return update;
           }
           await response.drain<void>();
           lastError = HttpException(
@@ -161,7 +177,8 @@ class AppUpdateService {
     @visibleForTesting DateTime? currentTime,
   }) async {
     // إذا كان التحميل جارياً أو مكتملاً، نفتح نافذة التحديث فوراً عند الطلب اليدوي.
-    if ((downloadState.value.isDownloading || downloadState.value.isCompleted) &&
+    if ((downloadState.value.isDownloading ||
+            downloadState.value.isCompleted) &&
         downloadState.value.updateInfo != null) {
       if (showFeedback && context.mounted) {
         await AppUpdateDialog.show(context, downloadState.value.updateInfo!);
@@ -204,9 +221,7 @@ class AppUpdateService {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(
-                      context.l10n.checkingForUpdates,
-                    ),
+                    Text(context.l10n.checkingForUpdates),
                   ],
                 ),
                 duration: const Duration(seconds: 2),
@@ -225,9 +240,7 @@ class AppUpdateService {
             ..clearSnackBars()
             ..showSnackBar(
               SnackBar(
-                content: Text(
-                  context.l10n.updateCheckFailed,
-                ),
+                content: Text(context.l10n.updateCheckFailed),
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -262,9 +275,7 @@ class AppUpdateService {
           ..clearSnackBars()
           ..showSnackBar(
             SnackBar(
-              content: Text(
-                context.l10n.usingLatestVersion(currentVersion),
-              ),
+              content: Text(context.l10n.usingLatestVersion(currentVersion)),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -283,14 +294,13 @@ class AppUpdateService {
         final len = await file.length();
         if (len > 1024 * 1024) {
           final abi = Platform.isAndroid ? await _deviceAbi() : null;
-          final expectedHash =
-              update.expectedSha256For(abi: abi).trim().toLowerCase();
-          if (expectedHash.isNotEmpty) {
-            final actual = await _fileSha256(file);
-            if (actual != expectedHash) {
-              await file.delete();
-              return;
-            }
+          final expectedHash = _requireSha256(
+            update.expectedSha256For(abi: abi),
+          );
+          final actual = await _fileSha256(file);
+          if (actual != expectedHash) {
+            await file.delete();
+            return;
           }
           downloadState.value = UpdateDownloadState(
             status: UpdateDownloadStatus.completed,
@@ -806,7 +816,7 @@ if (Test-Path -LiteralPath $Marker) {
     }
   }
 
-  /// ينزل حزمة التحديث مع التحقق من حالة الاستجابة واكتمال الطول وبصمة SHA-256 الاختيارية.
+  /// ينزّل حزمة التحديث بعد التحقق من اكتمالها ومطابقة بصمة SHA-256.
   Stream<DownloadProgress> downloadApkFile({
     required String url,
     required File targetFile,
@@ -864,18 +874,20 @@ if (Test-Path -LiteralPath $Marker) {
       if (!isAllowedDownloadUri(currentUri)) {
         throw HttpException('Untrusted download URL: $currentUri');
       }
+      final normalizedExpected = _requireSha256(expectedSha256);
       HttpClientResponse response;
-      for (var hop = 0;; hop++) {
+      for (var hop = 0; ; hop++) {
         if (!isAllowedDownloadUri(currentUri)) {
-          throw HttpException('Untrusted download redirect target: $currentUri');
+          throw HttpException(
+            'Untrusted download redirect target: $currentUri',
+          );
         }
         final request = await client
             .getUrl(currentUri)
             .timeout(const Duration(seconds: 20));
         request.followRedirects = false;
         request.headers.set(HttpHeaders.userAgentHeader, _userAgent);
-        response =
-            await request.close().timeout(const Duration(seconds: 20));
+        response = await request.close().timeout(const Duration(seconds: 20));
         if (!response.isRedirect &&
             response.statusCode != HttpStatus.movedPermanently &&
             response.statusCode != HttpStatus.found &&
@@ -913,17 +925,12 @@ if (Test-Path -LiteralPath $Marker) {
       final total = response.contentLength;
       var received = 0;
 
-      final normalizedExpected = expectedSha256.trim().toLowerCase();
-      _DigestSink? digestSink;
-      ByteConversionSink? hashSink;
-      if (normalizedExpected.isNotEmpty) {
-        digestSink = _DigestSink();
-        hashSink = sha256.startChunkedConversion(digestSink);
-      }
+      final digestSink = _DigestSink();
+      final hashSink = sha256.startChunkedConversion(digestSink);
 
       await for (final chunk in response.timeout(const Duration(seconds: 30))) {
         sink.add(chunk);
-        hashSink?.add(chunk);
+        hashSink.add(chunk);
         received += chunk.length;
         yield DownloadProgress(
           receivedBytes: received,
@@ -933,16 +940,13 @@ if (Test-Path -LiteralPath $Marker) {
 
       await sink.close();
       sinkClosed = true;
-      hashSink?.close();
+      hashSink.close();
 
       if (total > 0 && received != total) {
         throw HttpException('Download incomplete: $received of $total bytes');
       }
-      if (digestSink != null) {
-        final actualHex = digestSink.value.toString().toLowerCase();
-        if (actualHex != normalizedExpected) {
-          throw HttpException('Checksum mismatch: expected $normalizedExpected');
-        }
+      if (digestSink.value.toString() != normalizedExpected) {
+        throw const HttpException('Update SHA-256 mismatch');
       }
       await partFile.rename(targetFile.path);
       completed = true;
