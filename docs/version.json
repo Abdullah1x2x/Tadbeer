@@ -9,5 +9,11 @@
   "apk_url": "https://github.com/Abdullah1x2x/Tadbeer/releases/download/v1.1.0/Tadbeer-1.1.0-android-arm64.apk",
   "linux_url": "https://github.com/Abdullah1x2x/Tadbeer/releases/download/v1.1.0/Tadbeer-1.1.0-linux-x64.tar.gz",
   "windows_url": "https://github.com/Abdullah1x2x/Tadbeer/releases/download/v1.1.0/Tadbeer-1.1.0-windows-x64.zip",
-  "is_mandatory": false
+  "is_mandatory": false,
+  "apk_sha256s": {
+    "arm64-v8a": "4f2d9cfaefc66daf58ab5c090acfa92ef9d2fd3511abcafae8f0f8874d994951",
+    "armeabi-v7a": "056e3585f5b1d7689f30a8afc79401124530eb0f0c427d2f0c33141341d6d379"
+  },
+  "linux_sha256": "502facd327231b42fda20ee09d2896b8db68c5a38e20f932d44acc9fe358b918",
+  "windows_sha256": "10def99d6e1c1ec8b2415d8d2c11a887678de11c2accb9230bdeae0e2ed8ad1a"
 }
