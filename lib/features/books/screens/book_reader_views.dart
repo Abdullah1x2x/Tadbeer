@@ -64,10 +64,10 @@ extension _BookReaderViews on _BookReaderScreenState {
                     Expanded(
                       child: ListView.separated(
                         shrinkWrap: true,
-                        itemCount: widget.book.chapters.length,
+                        itemCount: _chapters.length,
                         separatorBuilder: (_, _) => const Divider(height: 1),
                         itemBuilder: (context, index) {
-                          final chap = widget.book.chapters[index];
+                          final chap = _chapters[index];
                           final isCurrent = index == _currentChapterIndex;
 
                           return ListTile(
@@ -199,7 +199,7 @@ extension _BookReaderViews on _BookReaderScreenState {
 
   Widget _buildBody(bool isDark, Color primaryColor) {
     // ١. فصول مكتوبة: تُقرأ مباشرة.
-    if (widget.book.chapters.isNotEmpty) {
+    if (_chapters.isNotEmpty) {
       return _buildChaptersView(isDark, primaryColor);
     }
 
@@ -208,8 +208,9 @@ extension _BookReaderViews on _BookReaderScreenState {
       return _buildPdfView(isDark, primaryColor);
     }
 
-    // ٣. ملف نصي يُحمّل.
-    if (widget.book.hasAttachedFile && widget.book.isText) {
+    // ٣. ملف نصي أو ملف فصول يُحمّل.
+    if (widget.book.hasAttachedFile &&
+        (widget.book.isText || widget.book.isChapterFile)) {
       if (_isLoadingFile) {
         return const Center(child: CircularProgressIndicator());
       }
@@ -237,8 +238,8 @@ extension _BookReaderViews on _BookReaderScreenState {
   }
 
   Widget _buildChaptersView(bool isDark, Color primaryColor) {
-    final chapter = widget.book.chapters[_currentChapterIndex];
-    final totalChapters = widget.book.chapters.length;
+    final chapter = _chapters[_currentChapterIndex];
+    final totalChapters = _chapters.length;
 
     return Column(
       children: [
@@ -266,10 +267,15 @@ extension _BookReaderViews on _BookReaderScreenState {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  context.l10n.sectionOfTotal(
-                    _currentChapterIndex + 1,
-                    totalChapters,
-                  ),
+                  _paged
+                      ? context.l10n.pageOfTotal(
+                          _currentChapterIndex + 1,
+                          totalChapters,
+                        )
+                      : context.l10n.sectionOfTotal(
+                          _currentChapterIndex + 1,
+                          totalChapters,
+                        ),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -352,7 +358,7 @@ extension _BookReaderViews on _BookReaderScreenState {
                       ),
                     ),
                     const SizedBox(height: 32),
-                    // التنقل بين المباحث أو الأدعية.
+                    // التنقل بين المباحث أو الأدعية أو الصفحات.
                     Row(
                       children: [
                         if (_currentChapterIndex > 0)
@@ -360,9 +366,12 @@ extension _BookReaderViews on _BookReaderScreenState {
                             child: OutlinedButton.icon(
                               icon: Icon(AppIcons.caretLeft, size: 18),
                               label: Text(
-                                widget.book.id == 'heritage_sahifah_sajjadiyah' ||
+                                widget.book.id ==
+                                            'heritage_sahifah_sajjadiyah' ||
                                         widget.book.id == 'sahifah_sajjadiyah'
                                     ? context.l10n.previousDua
+                                    : _paged
+                                    ? context.l10n.previousPage
                                     : context.l10n.previousSection,
                               ),
                               onPressed: () =>
@@ -382,9 +391,12 @@ extension _BookReaderViews on _BookReaderScreenState {
                               ),
                               icon: Icon(AppIcons.caretRight, size: 18),
                               label: Text(
-                                widget.book.id == 'heritage_sahifah_sajjadiyah' ||
+                                widget.book.id ==
+                                            'heritage_sahifah_sajjadiyah' ||
                                         widget.book.id == 'sahifah_sajjadiyah'
                                     ? context.l10n.nextDua
+                                    : _paged
+                                    ? context.l10n.nextPage
                                     : context.l10n.nextSection,
                               ),
                               onPressed: () =>

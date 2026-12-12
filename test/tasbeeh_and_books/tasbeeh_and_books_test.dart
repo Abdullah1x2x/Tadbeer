@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tadbeer/core/design_system/design_system.dart';
@@ -534,6 +537,54 @@ void main() {
       expect(find.text('فتح ومطالعة ملف PDF'), findsOneWidget);
     });
 
+    testWidgets(
+      'BookReaderScreen loads a malazem chapter file at the saved page',
+      (WidgetTester tester) async {
+        final book = curatedBookSections[2].books
+            .firstWhere((b) => b.id == 'malzamah_64')
+            .toBookModel('ملازم هدي القرآن الكريم');
+        expect(book.isChapterFile, isTrue);
+        expect(book.isPdf, isFalse);
+
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            buildTestWidget(
+              BookReaderScreen(book: book, initialChapterIndex: 2),
+            ),
+          );
+          // Asset loading and gzip decoding finish outside the fake clock.
+          for (
+            var i = 0;
+            i < 50 && find.text('الصفحة ٣').evaluate().isEmpty;
+            i++
+          ) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            await tester.pump();
+          }
+        });
+
+        expect(find.text('الصفحة ٣'), findsOneWidget);
+      // Printed pages are named as pages, not as sections.
+      expect(find.text('صفحة ٣ من ١٦'), findsOneWidget);
+      expect(find.text('المبحث التالي'), findsNothing);
+      await tester.ensureVisible(find.text('الصفحة التالية'));
+      expect(find.text('الصفحة السابقة'), findsOneWidget);
+        expect(find.byTooltip('مشاركة الملف'), findsNothing);
+      },
+    );
+
+    test('every malazem asset exists, and chapter files decode', () {
+      for (final b in curatedBookSections[2].books) {
+        final file = File(b.assetPath!);
+        expect(file.existsSync(), isTrue, reason: b.assetPath);
+        if (!b.assetPath!.endsWith('.json.gz')) continue;
+        final json = jsonDecode(
+          utf8.decode(gzip.decode(file.readAsBytesSync())),
+        ) as Map<String, dynamic>;
+        expect(json['chapters'], isNotEmpty, reason: b.assetPath);
+      }
+    });
+
     test('curatedBookSections contains Sayyed Hussein booklets, Ahlulbayt heritage, and Quranic sciences', () {
       expect(curatedBookSections.length, 3);
       expect(
@@ -559,15 +610,18 @@ void main() {
         ),
         isTrue,
       );
+      // Every booklet is the full text from the approved platform: no PDF,
+      // no summary chapters written in code.
       expect(
-        malazemSec.books.any(
-          (b) => b.title.contains('سورة الصف — الدرس الأول'),
+        malazemSec.books.every(
+          (b) => b.assetPath!.endsWith('.json.gz') && b.chapters.isEmpty,
         ),
         isTrue,
       );
+      expect(malazemSec.books.any((b) => b.title.contains('الصف')), isFalse);
       expect(
         malazemSec.books.any(
-          (b) => b.title.contains('سورة الصف — الدرس الثاني'),
+          (b) => b.title.contains('الدرس الثالث والعشرون — سورة المائدة'),
         ),
         isTrue,
       );
@@ -585,10 +639,6 @@ void main() {
         malazemSec.books.any((b) => b.title.contains('الثقافة القرآنية')),
         isTrue,
       );
-      final saff1 = malazemSec.books.firstWhere(
-        (b) => b.title.contains('سورة الصف — الدرس الأول'),
-      );
-      expect(saff1.chapters.length, 4);
 
       final ahlulbaytSec = curatedBookSections[0];
       expect(ahlulbaytSec.books.length, 4);

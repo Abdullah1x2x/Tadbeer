@@ -61,17 +61,9 @@ class _BookSectionScreenState extends State<BookSectionScreen> {
       return b.subtitle.contains('المائدة') &&
           !b.subtitle.contains('رمضان');
     }
-    if (series == 'سلسلة هدي القرآن: مدارسة سورة الصف') {
-      return b.subtitle.contains('الصف') || b.title.contains('الصف');
-    }
-    if (series == 'فهرس وتوثيق الملازم') {
-      return b.subtitle.contains('فهرس') || b.title.contains('فهرس');
-    }
     if (series == 'المحاضرات الكبرى والمناسبات') {
-      return (b.subtitle.contains('المحاضرات') ||
-              b.subtitle.contains('دروس من هدي القرآن الكريم')) &&
-          !b.subtitle.contains('فهرس') &&
-          !b.title.contains('فهرس');
+      return b.subtitle.contains('المحاضرات') ||
+          b.subtitle.contains('دروس من هدي القرآن الكريم');
     }
     return b.subtitle.contains(series);
   }

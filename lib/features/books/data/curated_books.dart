@@ -76,10 +76,10 @@ class BookConfig {
   /// المؤلف أو المُعدّ أو المحاضر.
   final String author;
 
-  /// مسار ملف PDF أو نص (TXT/MD) في الأصول، مثل 'assets/books/fatiha.pdf'.
+  /// مسار ملف PDF أو نص (TXT/MD) أو فصول (JSON.GZ) في الأصول، مثل 'assets/books/fatiha.pdf'.
   final String? assetPath;
 
-  /// 'pdf' أو 'text'؛ يُستنتج من الامتداد إن تُرك فارغاً.
+  /// 'pdf' أو 'text' أو 'chapters'؛ يُستنتج من الامتداد إن تُرك فارغاً.
   final String? fileType;
 
   /// فصول مكتوبة في الكود مباشرة.
@@ -116,6 +116,8 @@ class BookConfig {
       final lower = assetPath!.toLowerCase();
       if (lower.endsWith('.pdf')) {
         resolvedFileType = 'pdf';
+      } else if (lower.endsWith('.json.gz')) {
+        resolvedFileType = 'chapters';
       } else if (lower.endsWith('.txt') || lower.endsWith('.md')) {
         resolvedFileType = 'text';
       }
@@ -172,19 +174,17 @@ final List<BookSectionConfig> curatedBookSections = [
     icon: AppIcons.bookOpenTextFill,
     color: const Color(0xFFC59B27),
     // يسبقه عدد الملازم الفعلي عند العرض.
-    countLabel: 'ملزمة موثقة • PDF وفصول تفاعلية',
+    countLabel: 'ملزمة موثقة • نص كامل',
     seriesFilterList: const [
       'الكل',
       'سلسلة معرفة الله',
       'سلسلة هدي القرآن: مدارسة سورة آل عمران',
       'سلسلة هدي القرآن: مدارسة سورة المائدة',
-      'سلسلة هدي القرآن: مدارسة سورة الصف',
       'سلسلة مديح القرآن',
       'سلسلة دروس رمضان المبارك',
       'في ظلال الأدعية المباركة',
       'في ظلال العبادة والتقوى',
       'المحاضرات الكبرى والمناسبات',
-      'فهرس وتوثيق الملازم',
     ],
     books: malazemSayyedHusseinBooks,
   ),

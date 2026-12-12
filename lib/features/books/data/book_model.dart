@@ -88,6 +88,11 @@ class BookModel {
       (fileName?.toLowerCase().endsWith('.pdf') ?? false) ||
       (filePath?.toLowerCase().endsWith('.pdf') ?? false);
 
+  /// هل الملف المرفق فصول مضغوطة (JSON بـ gzip) تُحمَّل عند الفتح.
+  bool get isChapterFile =>
+      fileType == 'chapters' ||
+      (filePath?.toLowerCase().endsWith('.json.gz') ?? false);
+
   /// هل الملف المرفق نص أو Markdown.
   bool get isText =>
       fileType == 'text' ||

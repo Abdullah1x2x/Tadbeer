@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -37,6 +38,12 @@ class BookReaderScreen extends StatefulWidget {
 
 class _BookReaderScreenState extends State<BookReaderScreen> {
   int _currentChapterIndex = 0;
+
+  /// فصول الكتاب، أو المحمّلة من ملف فصوله.
+  late List<BookChapter> _chapters = widget.book.chapters;
+
+  /// فصول ملف الفصول صفحات مطبوعة، فتُسمّى «صفحة» لا «مبحثاً».
+  bool _paged = false;
   double _fontSize = 17.5;
   final ScrollController _scrollController = ScrollController();
 
@@ -53,9 +60,14 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
   @override
   void initState() {
     super.initState();
-    final total = widget.book.chapters.length;
+    final total = _chapters.length;
     if (total > 0) {
       _currentChapterIndex = widget.initialChapterIndex.clamp(0, total - 1);
+    } else if (widget.book.isChapterFile) {
+      // يبقى الموضع المحفوظ حتى تُحمَّل الفصول، فلا يُسجَّل الفصل الأول مكانه.
+      _currentChapterIndex = widget.initialChapterIndex < 0
+          ? 0
+          : widget.initialChapterIndex;
     } else {
       _currentChapterIndex = 0;
     }
@@ -66,7 +78,10 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     if (widget.book.hasAttachedFile && widget.book.isText) {
       _loadFileText();
     }
-    if (widget.book.chapters.isEmpty && widget.book.isPdf) {
+    if (widget.book.hasAttachedFile && widget.book.isChapterFile) {
+      _loadChapterFile();
+    }
+    if (_chapters.isEmpty && widget.book.isPdf) {
       _loadPdf();
     }
   }
@@ -135,6 +150,38 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     }
   }
 
+  Future<void> _loadChapterFile() async {
+    setState(() {
+      _isLoadingFile = true;
+      _fileLoadError = null;
+    });
+    try {
+      final data = await rootBundle.load(widget.book.filePath!);
+      final json = jsonDecode(
+        utf8.decode(gzip.decode(data.buffer.asUint8List())),
+      ) as Map<String, dynamic>;
+      final chapters = (json['chapters'] as List)
+          .map((c) => BookChapter.fromJson(c as Map<String, dynamic>))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _chapters = chapters;
+        _paged = json['paged'] == true;
+        _currentChapterIndex = chapters.isEmpty
+            ? 0
+            : widget.initialChapterIndex.clamp(0, chapters.length - 1);
+        _isLoadingFile = false;
+      });
+      _recordActivity();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _fileLoadError = context.l10n.fileReadFailed('$e');
+        _isLoadingFile = false;
+      });
+    }
+  }
+
   Future<void> _loadFileText() async {
     final path = widget.book.filePath;
     if (path == null) return;
@@ -187,13 +234,13 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     ActivityKind.book,
     ref: widget.book.id,
     title: widget.book.title,
-    position: widget.book.chapters.isEmpty && widget.book.isPdf
+    position: _chapters.isEmpty && widget.book.isPdf
         ? _currentPdfPage
         : _currentChapterIndex,
   );
 
   void _changeChapter(int index) {
-    if (index < 0 || index >= widget.book.chapters.length) return;
+    if (index < 0 || index >= _chapters.length) return;
     HapticFeedback.selectionClick();
     setState(() {
       _currentChapterIndex = index;
@@ -210,8 +257,8 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     final l10n = context.l10n;
     final signature = l10n.isArabic ? 'تطبيق تَدبِير' : l10n.appName;
     String textToCopy = '';
-    if (widget.book.chapters.isNotEmpty) {
-      final chapter = widget.book.chapters[_currentChapterIndex];
+    if (_chapters.isNotEmpty) {
+      final chapter = _chapters[_currentChapterIndex];
       textToCopy =
           '${widget.book.title}\n${chapter.title}\n\n${chapter.content}\n\n— $signature';
     } else if (_loadedFileContent != null) {
@@ -308,19 +355,19 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
           ),
           centerTitle: true,
           actions: [
-            if (widget.book.hasAttachedFile)
+            if (widget.book.hasAttachedFile && !widget.book.isChapterFile)
               IconButton(
                 tooltip: l10n.shareFile,
                 icon: const Icon(AppIcons.shareNetworkFill),
                 onPressed: _shareOrOpenFile,
               ),
-            if (widget.book.chapters.length > 1)
+            if (_chapters.length > 1)
               IconButton(
                 tooltip: l10n.tableOfContents,
                 icon: const Icon(AppIcons.listBullets),
                 onPressed: _showChapterListSheet,
               ),
-            if (widget.book.chapters.isNotEmpty || _loadedFileContent != null)
+            if (_chapters.isNotEmpty || _loadedFileContent != null)
               IconButton(
                 tooltip: l10n.copyContent,
                 icon: const Icon(AppIcons.copy),
