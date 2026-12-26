@@ -137,15 +137,15 @@
             <span data-lang="en">Privacy Policy</span>
           </h1>
           <p class="section-subtitle">
-            <span data-lang="ar">التزام كامل وصارم بحماية خصوصية المستخدم، معتمد للنشر على كافة المتاجر الرسمية.</span>
-            <span data-lang="en">Strict, uncompromising commitment to user privacy.</span>
+            <span data-lang="ar">ما يُحفظ على جهازك وما يتلقّاه مزوّدو الخدمات عند الاتصال بالإنترنت.</span>
+            <span data-lang="en">What stays on your device and what service providers receive when you connect.</span>
           </p>
         </div>
 
         <div class="privacy-card">
           <div class="privacy-meta">
-            <span data-lang="ar">تاريخ السريان: أكتوبر 2026</span>
-            <span data-lang="en">Effective Date: October 2026</span>
+            <span data-lang="ar">آخر تحديث: ديسمبر 2026</span>
+            <span data-lang="en">Last updated: December 2026</span>
           </div>
 
           <!-- Arabic Privacy Details -->
@@ -153,15 +153,15 @@
             <li>
               <div class="privacy-bullet">✓</div>
               <div>
-                <strong>عدم جمع أي بيانات شخصية (Zero Data Collection):</strong>
-                لا يجمع التطبيق ولا يرسل ولا يشارك أي بيانات شخصية أو معرّفات أجهزة أو سجلات قراءة أو إحصاءات استخدام مع أي طرف خارجي على الإطلاق. ولا يتصل بأي خادم إلا لتنزيل التلاوة المسموعة أو التحقق من التحديثات، كما في البند التالي.
+                <strong>بيانات القراءة والاتصال بالإنترنت</strong>
+                تبقى ملاحظاتك وسجلات قراءتك على جهازك. عند بث التلاوة أو تنزيلها، يتلقّى خادم الصوت عنوان الإنترنت (IP) والطلب الذي يحدّد القارئ والآية وجودة الصوت. لا يرسل التطبيق موقعك الجغرافي أو ملاحظاتك مع هذا الطلب. لا نتحكم في مدة احتفاظ مزوّد الصوت بسجلات خادمه.
               </div>
             </li>
             <li>
               <div class="privacy-bullet">✓</div>
               <div>
                 <strong>يعمل دون إنترنت، والإنترنت للتلاوة المسموعة والتحقق من التحديثات فقط (Offline-First):</strong>
-                المصحف والتدبر والملاحظات والأدعية وكل ميزات التطبيق تعمل دون اتصال. يطلب التطبيق إذن الإنترنت (<code>android.permission.INTERNET</code>) لغرضين فقط: تشغيل التلاوة المسموعة أو تنزيلها حين تطلبها أنت من خادم <code>cdn.islamic.network</code>، وقراءة ملف معلومات الإصدار العام (<code>version.json</code>) في المستودع المفتوح للتحقق من وجود تحديثات جديدة (يدوياً أو تلقائياً حسب رغبتك) دون إرسال أي معرّفات أو بيانات شخصية.
+                تعمل قراءة المصحف والتدبر والملاحظات والأدعية دون اتصال. يطلب التطبيق إذن الإنترنت (<code>android.permission.INTERNET</code>) لتشغيل التلاوة المسموعة أو تنزيلها حين تطلبها أنت من خادم <code>cdn.islamic.network</code>. تستخدم نسخة Google Play خدمة المتجر لفحص التحديثات وتنزيلها وتثبيتها. يعالج المتجر معلومات تقنية عن الجهاز وإصدار التطبيق والوحدات وحزم الموارد المثبّتة لتحديد التحديث المناسب. تقرأ نسخة التحميل المباشر ونسخ سطح المكتب ملف الإصدار العام من GitHub أو Netlify، وتُنزّل التحديث من GitHub عند طلبك. يمكنك تعطيل الفحص التلقائي داخل التطبيق من الإعدادات.
               </div>
             </li>
             <li>
@@ -177,7 +177,7 @@
                 <strong>الأذونات المستخدمة والغرض الحصري منها (Device Permissions):</strong>
                 <ul class="privacy-sublist">
                   <li><strong>الإشعارات والمنبهات</strong> (<code>POST_NOTIFICATIONS</code>، <code>SCHEDULE_EXACT_ALARM</code>، <code>RECEIVE_BOOT_COMPLETED</code>، <code>VIBRATE</code>): لتذكيرات الورد والختمة والالتزام اليومي التي تجدولها أنت فقط، ولا تُستخدم لأي غرض ترويجي.</li>
-                  <li><strong>الموقع التقريبي</strong> (<code>ACCESS_COARSE_LOCATION</code>): اختياري، ويُطلب فقط حين تفتح اتجاه القبلة. يُحدَّد من GPS بدقة منخفضة، ويُحسب اتجاه القبلة على جهازك، ويُحفظ آخر موقع على جهازك فقط ولا يُرسل إلى أي جهة.</li>
+                  <li><strong>الموقع التقريبي</strong> (<code>ACCESS_COARSE_LOCATION</code>): إذن الموقع التقريبي اختياري. يستخدمه التطبيق لحساب اتجاه القبلة وتحديد المدينة لمواقيت الصلاة على جهازك. لا تُضمّن بيانات الموقع في النسخة الاحتياطية المشفّرة إلا إذا اخترت ذلك.</li>
                   <li><strong>الإنترنت</strong> (<code>INTERNET</code>): للتلاوة المسموعة والتحقق من التحديثات فقط، كما في البند السابق.</li>
                   <li><strong>التشغيل في الخلفية</strong> (<code>FOREGROUND_SERVICE</code>، <code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>، <code>WAKE_LOCK</code>): لتستمر التلاوة حين تغلق الشاشة، مع أزرار التحكم في الإشعار.</li>
                   <li><strong>التخزين</strong> (<code>WRITE_EXTERNAL_STORAGE</code>، لأندرويد 10 وما قبله فقط): لحفظ بطاقة الآية في الصور حين تطلب ذلك.</li>
@@ -198,15 +198,15 @@
             <li>
               <div class="privacy-bullet">✓</div>
               <div>
-                <strong>Zero Personal Data Collection:</strong>
-                Tadbeer does not collect, transmit, store on servers, or share any personal information, device identifiers, reading habits, or analytics with any third party. It contacts no server except to fetch audio recitation when you ask for it, or to check for app updates, as described below.
+                <strong>Reading data and network requests</strong>
+                Your notes and reading history stay on your device. When you stream or download a recitation, the audio provider receives your IP address and a request specifying the reciter, verse and audio quality. Tadbeer does not include your location or notes in this request. We do not control the provider’s server log retention.
               </div>
             </li>
             <li>
               <div class="privacy-bullet">✓</div>
               <div>
                 <strong>Offline-First, with Internet Used Only for Audio Recitation and Update Checks:</strong>
-                The Mushaf, reflections, notes, duas and every other feature work without a connection. The app requests internet permission (<code>android.permission.INTERNET</code>) for two explicit purposes only: streaming or downloading audio recitation, when you ask for it, from <code>cdn.islamic.network</code>, and checking for app updates against the public <code>version.json</code> metadata file on the open-source repository (manually or automatically via user settings). None of your personal data or device identifiers are ever collected or transmitted.
+                Reading the Quran, reflections, notes and duas work offline. The app requests internet permission (<code>android.permission.INTERNET</code>) for streaming or downloading audio recitation, when you ask for it, from <code>cdn.islamic.network</code>. The Google Play build uses the store for updates. Google Play processes device metadata, app version and installed modules and asset packs to determine update eligibility. Direct Android and desktop builds check public version metadata on GitHub or Netlify and download updates from GitHub on request. You can disable automatic in-app checks in Settings.
               </div>
             </li>
             <li>
@@ -222,7 +222,7 @@
                 <strong>Device Permissions Disclosure:</strong>
                 <ul class="privacy-sublist">
                   <li><strong>Notifications &amp; alarms</strong> (<code>POST_NOTIFICATIONS</code>, <code>SCHEDULE_EXACT_ALARM</code>, <code>RECEIVE_BOOT_COMPLETED</code>, <code>VIBRATE</code>): only for the reading, khatma and streak reminders you schedule. Never promotional.</li>
-                  <li><strong>Approximate location</strong> (<code>ACCESS_COARSE_LOCATION</code>): optional, requested only when you open the Qibla direction. It is read from GPS at low accuracy, the Qibla bearing is computed on your device, and the last location is saved on your device only. It is never sent anywhere.</li>
+                  <li><strong>Approximate location</strong> (<code>ACCESS_COARSE_LOCATION</code>): Approximate location is optional. Tadbeer uses it on your device to calculate the Qibla direction and find your city for prayer times. Location data is included in encrypted backups only if you select it.</li>
                   <li><strong>Internet</strong> (<code>INTERNET</code>): only for audio recitation and checking for updates, as described above.</li>
                   <li><strong>Background playback</strong> (<code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>, <code>WAKE_LOCK</code>): keeps recitation playing with the screen off, with controls in the notification.</li>
                   <li><strong>Storage</strong> (<code>WRITE_EXTERNAL_STORAGE</code>, Android 10 and earlier only): saves an ayah card to Photos when you ask.</li>
@@ -242,15 +242,15 @@
           <div class="privacy-en-box" data-lang="ar">
             <h4>Official Store Reviewer Privacy Summary (English)</h4>
             <p>
-              <strong>Tadbeer</strong> is an open-source, offline-first Quran contemplation application built with Flutter, strictly adhering to global privacy standards:
+              <strong>Tadbeer</strong> is an open-source, offline-first Quran contemplation application built with Flutter.
             </p>
             <ul>
-              <li><strong>Zero Data Collection:</strong> Tadbeer does not collect, track, transmit, rent, or sell any personal data, usage analytics, or device identifiers.</li>
-              <li><strong>Network Use:</strong> The application declares <code>android.permission.INTERNET</code> solely to stream or download audio recitation from <code>cdn.islamic.network</code> and check for new app versions against the public repository <code>version.json</code>. That server receives the device's IP address and the requested audio file name only. No user data, identifiers or analytics are transmitted. All other functionality executes locally on-device.</li>
-              <li><strong>Location:</strong> Approximate location (<code>ACCESS_COARSE_LOCATION</code>) is optional and requested only for the Qibla direction. It is processed and stored on-device only and never transmitted.</li>
+              <li><strong>Network requests:</strong> The audio provider receives the IP address and requested verse, reciter and bitrate. Notes and reading history are stored locally.</li>
+              <li><strong>Network Use:</strong> The application declares <code>android.permission.INTERNET</code> to stream or download recitations from <code>cdn.islamic.network</code> and to check for and download updates. The Google Play build uses the store for updates. Google Play processes device metadata, app version and installed modules and asset packs to determine update eligibility. Direct Android and desktop builds check public version metadata on GitHub or Netlify and download updates from GitHub on request. You can disable automatic in-app checks in Settings.</li>
+              <li><strong>Location:</strong> Approximate location (<code>ACCESS_COARSE_LOCATION</code>) is optional. Tadbeer uses it on your device to calculate the Qibla direction and find your city for prayer times. Location data is included in encrypted backups only if you select it.</li>
               <li><strong>Local Persistence &amp; AES-256 Backups:</strong> All user notes, reflections, bookmarks, highlights, and verse links reside exclusively within the local SQLite database. User-initiated backups (<code>.quranbackup</code>) are encrypted locally using AES-256-CBC with a user-supplied password.</li>
               <li><strong>Permissions:</strong> Notification and alarm permissions (<code>POST_NOTIFICATIONS</code>, <code>SCHEDULE_EXACT_ALARM</code>, <code>RECEIVE_BOOT_COMPLETED</code>, <code>VIBRATE</code>) trigger local, user-scheduled reminders only. Foreground-service permissions (<code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>, <code>WAKE_LOCK</code>) keep audio recitation playing in the background. <code>WRITE_EXTERNAL_STORAGE</code> (Android 10 and earlier) saves ayah cards to Photos on request.</li>
-              <li><strong>Zero Third-Party SDKs:</strong> Contains no third-party telemetry, no analytics frameworks, and no advertising SDKs.</li>
+              <li><strong>Advertising and telemetry:</strong> Contains no third-party telemetry, no analytics frameworks, and no advertising SDKs.</li>
               <li><strong>Inquiries &amp; Support:</strong> For privacy inquiries, please open an issue on our official GitHub repository: <a href="https://github.com/Abdullah1x2x/Tadbeer/issues" target="_blank" rel="noopener" style="color: var(--primary); text-decoration: underline;">github.com/Abdullah1x2x/Tadbeer/issues</a>.</li>
             </ul>
           </div>
