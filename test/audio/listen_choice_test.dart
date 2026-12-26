@@ -133,8 +133,8 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await listen(tester, 2, 255);
-    expect(find.text('هذه الآية غير منزّلة'), findsOneWidget);
+    await listen(tester, 112, 2);
+    expect(find.text('تنزيل السورة ثم استماع'), findsOneWidget);
     expect(audio.current, isNull);
 
     await tap(tester, 'استماع من الإنترنت');
@@ -146,22 +146,23 @@ void main() {
     expect(dialog, findsOneWidget);
   });
 
-  testWidgets('downloading fetches that ayah alone, then plays the file', (
+  testWidgets('downloads the whole surah and plays only the selected ayah', (
     tester,
   ) async {
     await pump(tester);
-    await listen(tester, 2, 255);
-    await tap(tester, 'تنزيل ثم استماع');
+    await listen(tester, 112, 2);
+    await tap(tester, 'تنزيل السورة ثم استماع');
     expect(dialog, findsNothing);
-    expect(fetched, hasLength(1));
+    expect(downloads.isDownloaded(audio.reciter, 112), isTrue);
     expect(engine.loaded.single.scheme, 'file');
 
-    // On the device now: plays without asking.
+    expect(audio.current?.ayahNumber, 2);
+    // Another ayah now plays without asking.
     engine.loaded = const [];
-    await listen(tester, 2, 255);
+    await listen(tester, 112, 4);
     expect(dialog, findsNothing);
     expect(engine.loaded.single.scheme, 'file');
-    expect(fetched, hasLength(1));
+    expect(downloads.isDownloaded(audio.reciter, 112), isTrue);
   });
 
   testWidgets('listening onward downloads the whole surah', (tester) async {
@@ -173,15 +174,55 @@ void main() {
     expect(engine.loaded.every((u) => u.scheme == 'file'), isTrue);
   });
 
-  testWidgets('listening onward one ayah at a time needs only that ayah', (
+  testWidgets('single playback from headphones downloads the whole surah', (
     tester,
   ) async {
     await tester.runAsync(() => audio.setContinuous(false));
     await pump(tester);
     await listen(tester, 112, 2, onward: true);
-    await tap(tester, 'تنزيل ثم استماع');
-    expect(fetched, hasLength(1));
+    await tap(tester, 'تنزيل السورة ثم استماع');
+    expect(downloads.isDownloaded(audio.reciter, 112), isTrue);
     expect(engine.loaded, hasLength(1));
+  });
+
+  testWidgets(
+    'hiding keeps progress and plays the selected ayah on completion',
+    (tester) async {
+      final wait = gate = Completer<void>();
+      await pump(tester);
+      await listen(tester, 112, 2);
+      await tap(tester, 'تنزيل السورة ثم استماع');
+      await tap(tester, 'إخفاء');
+      expect(dialog, findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(audio.current, isNull);
+      wait.complete();
+      await settle(tester);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.textContaining('اكتمل تنزيل'), findsOneWidget);
+      expect(downloads.isDownloaded(audio.reciter, 112), isTrue);
+      expect(audio.current?.ayahNumber, 2);
+      expect(engine.loaded.single.scheme, 'file');
+    },
+  );
+
+  testWidgets('the progress circle can cancel a hidden download', (
+    tester,
+  ) async {
+    final wait = gate = Completer<void>();
+    await pump(tester);
+    await listen(tester, 112, 2);
+    await tap(tester, 'تنزيل السورة ثم استماع');
+    await tap(tester, 'إخفاء');
+    await tester.tap(find.text('0%'));
+    await settle(tester);
+    await tap(tester, 'إلغاء');
+    wait.complete();
+    await settle(tester);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.textContaining('اكتمل تنزيل'), findsNothing);
+    expect(downloads.isDownloaded(audio.reciter, 112), isFalse);
+    expect(audio.current, isNull);
   });
 
   testWidgets('cancelling stops the download and plays nothing', (
@@ -189,15 +230,15 @@ void main() {
   ) async {
     final wait = gate = Completer<void>();
     await pump(tester);
-    await listen(tester, 2, 255);
-    await tap(tester, 'تنزيل ثم استماع');
+    await listen(tester, 112, 2);
+    await tap(tester, 'تنزيل السورة ثم استماع');
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     await tap(tester, 'إلغاء');
     wait.complete();
     await settle(tester);
     expect(dialog, findsNothing);
     expect(audio.current, isNull);
-    expect(downloads.has(audio.reciter, repo.getAyah(2, 255)!.id), isFalse);
+    expect(downloads.has(audio.reciter, repo.getAyah(112, 2)!.id), isFalse);
   });
 
   testWidgets('a failed download can be tried again or streamed', (
@@ -205,12 +246,12 @@ void main() {
   ) async {
     offline = true;
     await pump(tester);
-    await listen(tester, 2, 255);
-    await tap(tester, 'تنزيل ثم استماع');
+    await listen(tester, 112, 2);
+    await tap(tester, 'تنزيل السورة ثم استماع');
     expect(find.text('تعذّر التنزيل، حاول مرة أخرى'), findsOneWidget);
     expect(audio.current, isNull);
     offline = false;
-    await tap(tester, 'تنزيل ثم استماع');
+    await tap(tester, 'تنزيل السورة ثم استماع');
     expect(dialog, findsNothing);
     expect(engine.loaded.single.scheme, 'file');
   });
@@ -219,7 +260,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await listen(tester, 2, 255);
+    await listen(tester, 112, 2);
     await tap(tester, 'تذكّر اختياري');
     await tap(tester, 'استماع من الإنترنت');
     expect(audio.listenMode, ListenMode.stream);
@@ -231,17 +272,17 @@ void main() {
     unawaited(AudioSettingsSheet.show(host));
     await settle(tester);
     await tester.scrollUntilVisible(
-      find.text('تنزيل ثم استماع'),
+      find.text('تنزيل السورة ثم استماع'),
       100,
       scrollable: find.byType(Scrollable).last,
     );
-    await tap(tester, 'تنزيل ثم استماع');
+    await tap(tester, 'تنزيل السورة ثم استماع');
     expect(audio.listenMode, ListenMode.download);
     Navigator.pop(host);
     await settle(tester);
-    await listen(tester, 2, 257);
+    await listen(tester, 112, 3);
     expect(dialog, findsNothing);
-    expect(fetched, hasLength(1));
+    expect(downloads.isDownloaded(audio.reciter, 112), isTrue);
     expect(engine.loaded.single.scheme, 'file');
   });
 
@@ -265,7 +306,7 @@ void main() {
     var told = 0;
     QuranAudio.onPlayerMissing = () => told++;
     await pump(tester);
-    await listen(tester, 2, 255);
+    await listen(tester, 112, 2);
     expect(dialog, findsNothing);
     expect(told, 1);
   });

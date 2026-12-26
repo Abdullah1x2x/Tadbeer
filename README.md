@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/icons/app_logo.png" alt="شعار تدبير" width="120">
+<img src="docs/assets/icons/readme-logo.png" alt="شعار تدبير" width="120">
 
 # تَدبِير
 

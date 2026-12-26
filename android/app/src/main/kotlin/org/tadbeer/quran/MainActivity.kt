@@ -13,6 +13,16 @@ import io.flutter.plugin.common.MethodChannel
 // AudioServiceActivity keeps the recitation playing, with its controls in
 // the notification, once the app leaves the screen.
 class MainActivity : AudioServiceActivity() {
+    override fun onResume() {
+        super.onResume()
+        SurahDownloadService.visible = true
+    }
+
+    override fun onPause() {
+        SurahDownloadService.visible = false
+        super.onPause()
+    }
+
     // When the app was killed in the background, a tap on the home-screen
     // widget arrives here before Flutter listens for it. Keeping it as the
     // activity's intent lets the app read it once it is ready.
@@ -28,6 +38,11 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tadbeer/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "downloadSurah" -> SurahDownloadService.start(this, call, result)
+                    "cancelSurah" -> {
+                        SurahDownloadService.cancel(call.argument<String>("key")!!)
+                        result.success(null)
+                    }
                     "manufacturer" -> result.success(Build.MANUFACTURER)
                     // A screen reader explores by touch; other accessibility
                     // services (an app locker) read the screen but do not.

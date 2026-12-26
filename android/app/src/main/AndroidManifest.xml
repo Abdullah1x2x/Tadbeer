@@ -8,6 +8,7 @@
     <!-- The recitation goes on with the screen off, from a media service. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- The internet serves only the Quran recitation and the update check. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Qibla direction and prayer times need only a city-level location. -->
@@ -52,6 +53,8 @@
         </activity>
         <!-- Plays the recitation in the background, with its controls in the
              notification and on headphones. -->
+        <service android:name=".SurahDownloadService" android:exported="false"
+            android:foregroundServiceType="dataSync" android:stopWithTask="false" />
         <service android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="true" tools:ignore="Instantiatable">

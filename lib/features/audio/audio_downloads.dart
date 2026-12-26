@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../data/quran/quran_models.dart';
@@ -116,31 +117,82 @@ class AudioDownloads extends ChangeNotifier {
 
   final _activeClients = <(String, int), Set<HttpClient>>{};
 
-  Future<bool> downloadAyah(Reciter reciter, int id) =>
-      _download(reciter, -id);
+  static const _device = MethodChannel('tadbeer/device');
+  final _native = <(String, int)>{};
 
-  void cancelAyah(Reciter reciter, int id) => cancel(reciter, -id);
+  /// تتابع خدمة أندرويد التنزيل حتى إذا أُغلقت واجهة التطبيق.
+  Future<bool> _background(
+    Reciter reciter,
+    int surah,
+    List<int> ids,
+    Map<String, String> labels,
+  ) async {
+    final key = (reciter.id, surah);
+    _native.add(key);
+    void refresh() {
+      final have = _have[reciter.id];
+      if (have == null) return;
+      final previous = _progress[key];
+      for (final id in ids) {
+        if (!have.contains(id) && _file(reciter, id).existsSync()) have.add(id);
+      }
+      final progress = ids.where(have.contains).length / ids.length;
+      if (progress != previous) {
+        _progress[key] = progress;
+        notifyListeners();
+      }
+    }
 
-  Future<bool> downloadSurah(Reciter reciter, int surah) =>
-      _download(reciter, surah);
+    final timer = Timer.periodic(
+      const Duration(milliseconds: 500),
+      (_) => refresh(),
+    );
+    try {
+      final ok = await _device.invokeMethod<bool>('downloadSurah', {
+        ...labels,
+        'key': '${reciter.id}:$surah',
+        'base': reciter.urlFor(1).resolve('.').toString(),
+        'ids': ids,
+      });
+      refresh();
+      return ok == true &&
+          !_cancelled.contains(key) &&
+          isDownloaded(reciter, surah);
+    } finally {
+      timer.cancel();
+      _native.remove(key);
+    }
+  }
 
-  // المفتاح السالب يميّز تنزيل آية منفردة عن تنزيل السورة.
-  Future<bool> _download(Reciter reciter, int surah) async {
+  /// ينزّل [surah] بصوت [reciter]، ويعيد true إن اكتملت.
+  Future<bool> downloadSurah(
+    Reciter reciter,
+    int surah, {
+    Map<String, String>? backgroundLabels,
+  }) async {
     await ready();
     final key = (reciter.id, surah);
     if (_progress.containsKey(key)) return false;
     failed.remove(key);
     _cancelled.remove(key);
-    final all = surah < 0 ? [-surah] : filesOf(surah);
+    final all = filesOf(surah);
     final missing = all.where((id) => !has(reciter, id)).toList();
     var done = all.length - missing.length;
     _progress[key] = done / all.length;
     notifyListeners();
     final folder = Directory('${_dir!.path}/${reciter.id}');
-    await folder.create(recursive: true);
-    final have = _have.putIfAbsent(reciter.id, () => <int>{});
-    final useDefaultHttp = _fetch == httpFetch;
     try {
+      await folder.create(recursive: true);
+      final have = _have.putIfAbsent(reciter.id, () => <int>{});
+      if (_cancelled.contains(key)) return false;
+      if (backgroundLabels != null &&
+          Platform.isAndroid &&
+          _fetch == httpFetch) {
+        final ok = await _background(reciter, surah, all, backgroundLabels);
+        if (!ok && !_cancelled.contains(key)) failed.add(key);
+        return ok;
+      }
+      final useDefaultHttp = _fetch == httpFetch;
       // بضعة ملفات معاً: سريع، دون إثقال الاتصال البطيء.
       for (var i = 0; i < missing.length; i += 4) {
         if (_cancelled.contains(key)) return false;
@@ -206,6 +258,13 @@ class AudioDownloads extends ChangeNotifier {
   void cancel(Reciter reciter, int surah) {
     final key = (reciter.id, surah);
     _cancelled.add(key);
+    if (_native.contains(key)) {
+      unawaited(
+        _device
+            .invokeMethod<void>('cancelSurah', {'key': '${reciter.id}:$surah'})
+            .catchError((Object _) {}),
+      );
+    }
     final clients = _activeClients.remove(key);
     if (clients != null) {
       for (final c in clients) {

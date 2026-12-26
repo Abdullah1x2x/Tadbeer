@@ -2120,21 +2120,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get downloadFailed => 'تعذّر التنزيل، حاول مرة أخرى';
 
   @override
-  String get ayahNotDownloaded => 'هذه الآية غير منزّلة';
-
-  @override
   String surahNotDownloaded(String surah) {
     return '$surah غير منزّلة كاملة';
   }
-
-  @override
-  String get downloadThenListen => 'تنزيل ثم استماع';
 
   @override
   String get downloadSurahThenListen => 'تنزيل السورة ثم استماع';
 
   @override
   String get listenOnline => 'استماع من الإنترنت';
+
+  @override
+  String get hideDownload => 'إخفاء';
+
+  @override
+  String surahDownloadComplete(String surah) {
+    return 'اكتمل تنزيل $surah';
+  }
 
   @override
   String get downloadingRecitation => 'جارٍ التنزيل…';

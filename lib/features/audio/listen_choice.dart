@@ -3,14 +3,17 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/localization.dart';
 import '../../core/design_system/app_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../data/quran/quran_models.dart';
 import '../../data/quran/quran_repository.dart';
+import '../reminders/local_reminder_service.dart';
 import 'audio_downloads.dart';
 import 'quran_audio.dart';
 import 'reciters.dart';
@@ -36,39 +39,105 @@ Future<void> listenTo(
     return play();
   }
   final reciter = audio.reciter;
-  final wholeSurah = onward && audio.continuousSaved;
-  final needed = wholeSurah ? AudioDownloads.filesFrom(ayah) : [ayah.id];
+  final continuous = onward && audio.continuousSaved;
+  final needed = continuous ? AudioDownloads.filesFrom(ayah) : [ayah.id];
   final mode = audio.listenMode;
   if (mode == ListenMode.stream ||
       needed.every((id) => downloads.has(reciter, id))) {
     return play();
   }
   if (!context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  final overlay = Navigator.of(context, rootNavigator: true).overlay!;
+  final l10n = context.l10n;
+  final title = l10n.surahTitle(
+    QuranRepository.instance.getSurah(ayah.surahNumber).name,
+  );
+  final complete = l10n.surahDownloadComplete(title);
+  final request = audio.request;
+  final job = _DownloadJob(reciter, ayah.surahNumber, title);
   final go = await showDialog<bool>(
     context: context,
     builder: (_) => _ListenDialog(
-      ayah: ayah,
+      job: job,
       reciter: reciter,
-      wholeSurah: wholeSurah,
       downloadNow: mode == ListenMode.download,
     ),
   );
-  if (go == true) await play();
+  if (go == true && !job.started) return play();
+  if (!job.started || (go != true && !job.hidden)) return;
+  if (job.hidden) {
+    _ProgressBubble.show(overlay, job);
+  }
+  final success = await job.finished.future;
+  if (job.hidden) _ProgressBubble.remove(job);
+  try {
+    if (!success && !downloads.failed.contains((reciter.id, job.surah))) return;
+    final message = success ? complete : l10n.downloadFailed;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (!job.visible ||
+        lifecycle != null &&
+            lifecycle != AppLifecycleState.resumed &&
+            lifecycle != AppLifecycleState.inactive) {
+      if (!Platform.isAndroid) {
+        await LocalReminderService.instance.showImmediateNotification(
+          id: 720000 + job.surah,
+          title: message,
+          body: reciter.name,
+        );
+      }
+      return;
+    }
+    if (messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+    if (success &&
+        context.mounted &&
+        audio.request == request &&
+        audio.reciter.id == reciter.id) {
+      await play();
+    }
+  } finally {
+    await job.window('end');
+  }
+}
+
+class _DownloadJob {
+  _DownloadJob(this.reciter, this.surah, this.title);
+  final Reciter reciter;
+  final int surah;
+  final String title;
+  final finished = Completer<bool>();
+  bool started = false;
+  bool hidden = false;
+  bool mine = false;
+  bool visible = true;
+
+  // يظل المحرّك على سطح المكتب حياً عند إغلاق النافذة حتى إرسال الإشعار.
+  Future<void> window(String action) async {
+    if (!Platform.isLinux && !Platform.isWindows) return;
+    try {
+      visible =
+          await const MethodChannel('tadbeer/download-window')
+              .invokeMethod<bool>(action) ??
+          true;
+    } on MissingPluginException {
+      // لا نافذة نظام في اختبارات الواجهة.
+    }
+  }
 }
 
 enum _Step { choosing, downloading, failed }
 
 class _ListenDialog extends StatefulWidget {
   const _ListenDialog({
-    required this.ayah,
+    required this.job,
     required this.reciter,
-    required this.wholeSurah,
     required this.downloadNow,
   });
 
-  final Ayah ayah;
+  final _DownloadJob job;
   final Reciter reciter;
-  final bool wholeSurah;
 
   /// اختار القارئ التنزيل من قبل وحفظ اختياره، فيبدأ دون سؤال.
   final bool downloadNow;
@@ -86,14 +155,15 @@ class _ListenDialogState extends State<_ListenDialog> {
   bool _closed = false;
 
   /// بدأ التنزيل من هنا، فإغلاق النافذة يوقفه؛ لا من شاشة التنزيلات.
-  bool _mine = false;
+  _DownloadJob get _job => widget.job;
 
-  int get _surah => widget.ayah.surahNumber;
+  int get _surah => _job.surah;
 
   @override
   void initState() {
     super.initState();
     if (widget.downloadNow) {
+      _job.started = true;
       _step = _Step.downloading;
       // بعد البناء: بدء التنزيل يُعلم مستمعيه فوراً.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -114,31 +184,57 @@ class _ListenDialogState extends State<_ListenDialog> {
 
   Future<void> _download() async {
     final reciter = widget.reciter;
-    final bool done;
-    if (!widget.wholeSurah) {
-      _mine = true;
-      done = await _downloads.downloadAyah(reciter, widget.ayah.id);
-    } else if (_downloads.progressOf(reciter, _surah) != null) {
-      done = await _awaitRunning();
-    } else {
-      _mine = true;
-      done = await _downloads.downloadSurah(reciter, _surah);
+    final job = _job;
+    final surah = _surah;
+    final strings = context.l10n;
+    final labels = {
+      'title': '${job.title} · ${reciter.name}',
+      'complete': strings.surahDownloadComplete(job.title),
+      'failed': strings.downloadFailed,
+      'channel': strings.recitationDownloads,
+    };
+    job.started = true;
+    if (Platform.isAndroid && _downloads.progressOf(reciter, surah) == null) {
+      await LocalReminderService.instance.requestPermissions();
+      if (_closed && !job.hidden) return;
     }
-    _mine = false;
+    await job.window('begin');
+    if (_closed && !job.hidden) {
+      await job.window('end');
+      return;
+    }
+    final bool done;
+    if (_downloads.progressOf(reciter, surah) != null) {
+      done = await _awaitRunning(reciter, surah);
+    } else {
+      job.mine = true;
+      done = await _downloads.downloadSurah(
+        reciter,
+        surah,
+        backgroundLabels: labels,
+      );
+    }
+    job.mine = false;
+    await job.window('visible');
+    if (job.hidden || (done && !_closed && mounted)) {
+      job.finished.complete(done);
+    } else {
+      await job.window('end');
+    }
     if (!mounted || _closed) return;
     if (done) {
       Navigator.pop(context, true);
     } else {
+      job.started = false;
       setState(() => _step = _Step.failed);
     }
   }
 
   /// ينتظر تنزيلاً للسورة بدأ من شاشة التنزيلات.
-  Future<bool> _awaitRunning() async {
+  Future<bool> _awaitRunning(Reciter reciter, int surah) async {
     final ended = Completer<void>();
     void check() {
-      if (!ended.isCompleted &&
-          _downloads.progressOf(widget.reciter, _surah) == null) {
+      if (!ended.isCompleted && _downloads.progressOf(reciter, surah) == null) {
         ended.complete();
       }
     }
@@ -146,17 +242,13 @@ class _ListenDialogState extends State<_ListenDialog> {
     _downloads.addListener(check);
     await ended.future;
     _downloads.removeListener(check);
-    return _downloads.isDownloaded(widget.reciter, _surah);
+    return _downloads.isDownloaded(reciter, surah);
   }
 
   void _onPop(bool? go) {
     _closed = true;
-    if (go == true || !_mine) return;
-    if (widget.wholeSurah) {
-      _downloads.cancel(widget.reciter, _surah);
-    } else {
-      _downloads.cancelAyah(widget.reciter, widget.ayah.id);
-    }
+    if (go == true || _job.hidden || !_job.mine) return;
+    _downloads.cancel(widget.reciter, _surah);
   }
 
   @override
@@ -172,10 +264,7 @@ class _ListenDialogState extends State<_ListenDialog> {
       child: AlertDialog(
         icon: const Icon(AppIcons.headphones, size: 32),
         title: Text(switch (_step) {
-          _Step.choosing =>
-            widget.wholeSurah
-                ? l10n.surahNotDownloaded(surah)
-                : l10n.ayahNotDownloaded,
+          _Step.choosing => l10n.surahNotDownloaded(surah),
           _Step.downloading => l10n.downloadingRecitation,
           _Step.failed => l10n.downloadFailed,
         }, textAlign: TextAlign.center),
@@ -194,20 +283,14 @@ class _ListenDialogState extends State<_ListenDialog> {
                 ListenableBuilder(
                   listenable: _downloads,
                   builder: (_, _) => LinearProgressIndicator(
-                    value: widget.wholeSurah
-                        ? _downloads.progressOf(widget.reciter, _surah)
-                        : null,
+                    value: _downloads.progressOf(widget.reciter, _surah),
                   ),
                 )
               else ...[
                 FilledButton.icon(
                   onPressed: () => _choose(ListenMode.download),
                   icon: const Icon(AppIcons.downloadSimple),
-                  label: Text(
-                    widget.wholeSurah
-                        ? l10n.downloadSurahThenListen
-                        : l10n.downloadThenListen,
-                  ),
+                  label: Text(l10n.downloadSurahThenListen),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
@@ -231,11 +314,143 @@ class _ListenDialogState extends State<_ListenDialog> {
           ),
         ),
         actions: [
+          if (_step == _Step.downloading)
+            TextButton(
+              onPressed: () {
+                _job.hidden = true;
+                Navigator.pop(context, false);
+              },
+              child: Text(l10n.hideDownload),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(l10n.cancel),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// تبقى الدائرة فوق الصفحات أثناء التنقل، وتعرض اسم السورة والإلغاء باللمس.
+class _ProgressBubble extends StatefulWidget {
+  const _ProgressBubble();
+  static final _jobs = <_DownloadJob>[];
+  static OverlayEntry? _entry;
+
+  static void show(OverlayState overlay, _DownloadJob job) {
+    if (!overlay.mounted) return;
+    _jobs.add(job);
+    if (_entry == null) {
+      overlay.insert(
+        _entry = OverlayEntry(builder: (_) => const _ProgressBubble()),
+      );
+    } else {
+      _entry!.markNeedsBuild();
+    }
+  }
+
+  static void remove(_DownloadJob job) {
+    _jobs.remove(job);
+    if (_jobs.isEmpty) {
+      _entry?.remove();
+      _entry?.dispose();
+      _entry = null;
+    } else {
+      _entry?.markNeedsBuild();
+    }
+  }
+
+  @override
+  State<_ProgressBubble> createState() => _ProgressBubbleState();
+}
+
+class _ProgressBubbleState extends State<_ProgressBubble> {
+  bool expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final downloads = AudioDownloads.instance;
+    return PositionedDirectional(
+      end: 14,
+      top: MediaQuery.paddingOf(context).top + 76,
+      child: ListenableBuilder(
+        listenable: downloads,
+        builder: (context, _) {
+          final jobs = _ProgressBubble._jobs;
+          if (jobs.isEmpty) return const SizedBox.shrink();
+          final job = jobs.first;
+          final progress = downloads.progressOf(job.reciter, job.surah) ?? 0;
+          return Material(
+            color: Theme.of(context).colorScheme.surface,
+            elevation: 5,
+            borderRadius: BorderRadius.circular(28),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  onTap: () => setState(() => expanded = !expanded),
+                  child: SizedBox.square(
+                    dimension: 56,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox.square(
+                          dimension: 44,
+                          child: CircularProgressIndicator(
+                            value: progress,
+                            semanticsLabel: job.title,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                          ),
+                        ),
+                        Text(
+                          '${(progress * 100).floor()}%',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (expanded)
+                  SizedBox(
+                    width:
+                        MediaQuery.sizeOf(context).width
+                            .clamp(0, 320)
+                            .toDouble() -
+                        32,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * .4,
+                      ),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            for (final item in jobs)
+                              ListTile(
+                                title: Text(item.title),
+                                subtitle: Text(item.reciter.name),
+                                trailing: item.mine
+                                    ? TextButton(
+                                        onPressed: () => downloads.cancel(
+                                          item.reciter,
+                                          item.surah,
+                                        ),
+                                        child: Text(context.l10n.cancel),
+                                      )
+                                    : null,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

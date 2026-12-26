@@ -23,6 +23,9 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  int downloads_ = 0;
+  bool closing_after_download_ = false;
+
   // The project to run.
   flutter::DartProject project_;
 

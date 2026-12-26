@@ -19,6 +19,28 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// Keep the engine alive just long enough to finish a requested download.
+static gboolean close_during_download(GtkWidget* window, GdkEvent*, gpointer) {
+  if (!g_object_get_data(G_OBJECT(window), "downloads")) return FALSE;
+  gtk_widget_hide(window);
+  return TRUE;
+}
+
+static void download_call(FlMethodChannel*, FlMethodCall* call, gpointer data) {
+  GtkWidget* window = GTK_WIDGET(data);
+  const gchar* method = fl_method_call_get_name(call);
+  int count = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(window), "downloads"));
+  if (g_str_equal(method, "begin")) ++count;
+  if (g_str_equal(method, "end") && count > 0) --count;
+  g_object_set_data(G_OBJECT(window), "downloads", GINT_TO_POINTER(count));
+  const bool visible = gtk_widget_get_visible(window);
+  g_autoptr(FlValue) result = fl_value_new_bool(visible);
+  fl_method_call_respond_success(call, result, nullptr);
+  if (!visible && !count && g_str_equal(method, "end")) {
+    gtk_widget_destroy(window);
+  }
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -65,6 +87,12 @@ static void my_application_activate(GApplication* application) {
   gdk_rgba_parse(&background_color, "#000000");
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
+  g_signal_connect(window, "delete-event", G_CALLBACK(close_during_download), nullptr);
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  g_autoptr(FlMethodChannel) downloads = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "tadbeer/download-window", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(downloads, download_call, window, nullptr);
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
 
   // Show the window when Flutter renders.

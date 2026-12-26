@@ -357,7 +357,7 @@ class AudioSettingsSheet extends StatelessWidget {
                 children: [
                   for (final (mode, label) in [
                     (ListenMode.ask, l10n.askEachTime),
-                    (ListenMode.download, l10n.downloadThenListen),
+                    (ListenMode.download, l10n.downloadSurahThenListen),
                     (ListenMode.stream, l10n.listenOnline),
                   ])
                     ChoiceChip(

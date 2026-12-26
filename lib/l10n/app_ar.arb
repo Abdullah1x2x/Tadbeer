@@ -1148,7 +1148,6 @@
   "downloadForOffline": "تنزيل للاستماع دون إنترنت",
   "downloadedLabel": "منزّلة على جهازك",
   "downloadFailed": "تعذّر التنزيل، حاول مرة أخرى",
-  "ayahNotDownloaded": "هذه الآية غير منزّلة",
   "surahNotDownloaded": "{surah} غير منزّلة كاملة",
   "@surahNotDownloaded": {
     "placeholders": {
@@ -1157,9 +1156,17 @@
       }
     }
   },
-  "downloadThenListen": "تنزيل ثم استماع",
   "downloadSurahThenListen": "تنزيل السورة ثم استماع",
   "listenOnline": "استماع من الإنترنت",
+  "hideDownload": "إخفاء",
+  "surahDownloadComplete": "اكتمل تنزيل {surah}",
+  "@surahDownloadComplete": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "downloadingRecitation": "جارٍ التنزيل…",
   "rememberMyChoice": "تذكّر اختياري",
   "rememberMyChoiceHint": "يمكنك تغييره من إعدادات التلاوة",

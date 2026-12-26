@@ -1,6 +1,8 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -25,6 +27,17 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  flutter::MethodChannel<flutter::EncodableValue> downloads(
+      flutter_controller_->engine()->messenger(), "tadbeer/download-window",
+      &flutter::StandardMethodCodec::GetInstance());
+  downloads.SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "begin") ++downloads_;
+    if (call.method_name() == "end" && downloads_ > 0) --downloads_;
+    result->Success(flutter::EncodableValue(!closing_after_download_));
+    if (closing_after_download_ && !downloads_) {
+      PostMessage(GetHandle(), WM_CLOSE, 0, 0);
+    }
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -51,6 +64,11 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == WM_CLOSE && downloads_ > 0) {
+    closing_after_download_ = true;
+    ShowWindow(hwnd, SW_HIDE);
+    return 0;
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

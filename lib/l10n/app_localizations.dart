@@ -3774,23 +3774,11 @@ abstract class AppLocalizations {
   /// **'تعذّر التنزيل، حاول مرة أخرى'**
   String get downloadFailed;
 
-  /// No description provided for @ayahNotDownloaded.
-  ///
-  /// In ar, this message translates to:
-  /// **'هذه الآية غير منزّلة'**
-  String get ayahNotDownloaded;
-
   /// No description provided for @surahNotDownloaded.
   ///
   /// In ar, this message translates to:
   /// **'{surah} غير منزّلة كاملة'**
   String surahNotDownloaded(String surah);
-
-  /// No description provided for @downloadThenListen.
-  ///
-  /// In ar, this message translates to:
-  /// **'تنزيل ثم استماع'**
-  String get downloadThenListen;
 
   /// No description provided for @downloadSurahThenListen.
   ///
@@ -3803,6 +3791,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'استماع من الإنترنت'**
   String get listenOnline;
+
+  /// No description provided for @hideDownload.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء'**
+  String get hideDownload;
+
+  /// No description provided for @surahDownloadComplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتمل تنزيل {surah}'**
+  String surahDownloadComplete(String surah);
 
   /// No description provided for @downloadingRecitation.
   ///
