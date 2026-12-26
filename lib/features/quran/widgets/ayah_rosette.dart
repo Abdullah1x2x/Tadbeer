@@ -17,7 +17,6 @@ import '../../share/ayah_share_sheet.dart';
 import '../../audio/quran_audio.dart';
 import '../../tadbeer/tadbeer_pause_sheet.dart';
 import '../../../data/quran/quran_models.dart';
-import '../../../data/models/user_settings_model.dart';
 import '../../../data/quran/quran_repository.dart';
 import '../qcf/qcf_ayah_text.dart';
 import 'ayah_action_sheet.dart';
@@ -779,7 +778,7 @@ class _IsolatedAyah extends StatelessWidget {
               const SizedBox(height: 6),
               Flexible(
                 child: SingleChildScrollView(
-                  child: store.settings.mushafStyle == MushafStyle.madinah
+                  child: store.settings.usesMadinahScript
                       ? QcfAyahText(
                           ayah: ayah,
                           fontSize: 24,

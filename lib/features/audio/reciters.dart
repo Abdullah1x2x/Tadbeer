@@ -34,9 +34,6 @@ const reciters = <Reciter>[
     name: 'عبد الباسط عبد الصمد',
     bitrate: 192,
   ),
-  Reciter(id: 'ar.alafasy', name: 'مشاري العفاسي', bitrate: 128),
-  Reciter(id: 'ar.mahermuaiqly', name: 'ماهر المعيقلي', bitrate: 128),
-  Reciter(id: 'ar.shaatree', name: 'أبو بكر الشاطري', bitrate: 128),
   Reciter(id: 'ar.parhizgar', name: 'شهريار پرهيزگار', bitrate: 48),
 ];
 

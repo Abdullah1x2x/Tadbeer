@@ -253,6 +253,7 @@ class QuranAudio extends ChangeNotifier {
 
   /// رقم آخر طلب تشغيل؛ يُبطل ما قبله.
   int _request = 0;
+  int get request => _request;
 
   /// تُتلى آية واحدة ثم يتوقف التشغيل.
   bool _single = false;

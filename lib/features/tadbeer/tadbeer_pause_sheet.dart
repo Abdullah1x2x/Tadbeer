@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app/localization.dart';
 import '../../core/theme/theme.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../data/storage/user_data_store.dart';
 import '../../core/utils/arabic_search_normalizer.dart';
 import '../../data/quran/quran_models.dart';
@@ -287,8 +286,7 @@ class _TadbeerPauseSheetState extends State<TadbeerPauseSheet> {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      UserDataStore.instance.settings.mushafStyle ==
-                              MushafStyle.madinah
+                      UserDataStore.instance.settings.usesMadinahScript
                           ? QcfAyahText(
                               ayah: widget.ayah,
                               fontSize: 15,

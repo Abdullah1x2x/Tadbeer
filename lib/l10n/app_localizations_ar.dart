@@ -1768,6 +1768,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mushafStyleText => 'نص متدفق';
 
   @override
+  String get mushafStyleAyahs => 'آية تحت آية';
+
+  @override
   String get widgetPortionDone => 'أتممت ورد اليوم';
 
   @override
@@ -1827,6 +1830,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mushafStyleTextHint => 'نص متدفق بالخط الذي تختاره.';
+
+  @override
+  String get mushafStyleAyahsHint => 'كل آية في سطر جديد، بالخط الذي تختاره.';
 
   @override
   String get khatmaStartNow => 'ابدأ الآن';

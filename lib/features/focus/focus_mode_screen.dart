@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import '../../app/localization.dart';
 import '../../core/theme/theme.dart';
 import '../../core/motion/app_motion.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../data/storage/user_data_store.dart';
 import '../../core/utils/arabic_search_normalizer.dart';
 import '../../data/quran/quran_models.dart';
@@ -290,8 +289,7 @@ class _AyahPanel extends StatelessWidget {
                   textDirection: TextDirection.rtl,
                   child: Center(
                     child: SingleChildScrollView(
-                      child: UserDataStore.instance.settings.mushafStyle ==
-                              MushafStyle.madinah
+                      child: UserDataStore.instance.settings.usesMadinahScript
                           ? QcfAyahText(
                               ayah: ayah,
                               fontSize: 30,

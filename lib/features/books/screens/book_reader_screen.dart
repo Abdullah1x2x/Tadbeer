@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../app/localization.dart';
 import '../../../core/theme/theme.dart';
 import '../data/book_model.dart';
+import '../data/book_position.dart';
 import '../../continue/last_activity.dart';
 import '../../../core/design_system/app_icons.dart';
 import '../../../core/utils/text_direction.dart';
@@ -20,16 +21,18 @@ part 'book_reader_views.dart';
 /// قراءة الكتب والملازم: فصول، أو نص، أو PDF.
 class BookReaderScreen extends StatefulWidget {
   final BookModel book;
-  final int initialChapterIndex;
 
-  /// صفحة PDF التي يُفتح عليها (من 0).
-  final int initialPdfPage;
+  /// الفصل الذي يُفتح عليه؛ وnull يفتح الكتاب حيث تُرك.
+  final int? initialChapterIndex;
+
+  /// صفحة PDF التي يُفتح عليها (من 0)؛ وnull يفتح الكتاب حيث تُرك.
+  final int? initialPdfPage;
 
   const BookReaderScreen({
     super.key,
     required this.book,
-    this.initialChapterIndex = 0,
-    this.initialPdfPage = 0,
+    this.initialChapterIndex,
+    this.initialPdfPage,
   });
 
   @override
@@ -47,6 +50,10 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
   double _fontSize = 17.5;
   final ScrollController _scrollController = ScrollController();
 
+  /// الموضع المحفوظ عند الفتح.
+  late final BookPosition _saved = BookPosition.of(widget.book.id);
+  late final int _initialChapter = widget.initialChapterIndex ?? _saved.index;
+
   String? _loadedFileContent;
   bool _isLoadingFile = false;
   String? _fileLoadError;
@@ -62,18 +69,23 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     super.initState();
     final total = _chapters.length;
     if (total > 0) {
-      _currentChapterIndex = widget.initialChapterIndex.clamp(0, total - 1);
+      _currentChapterIndex = _initialChapter.clamp(0, total - 1);
     } else if (widget.book.isChapterFile) {
       // يبقى الموضع المحفوظ حتى تُحمَّل الفصول، فلا يُسجَّل الفصل الأول مكانه.
-      _currentChapterIndex = widget.initialChapterIndex < 0
-          ? 0
-          : widget.initialChapterIndex;
+      _currentChapterIndex = _initialChapter < 0 ? 0 : _initialChapter;
     } else {
       _currentChapterIndex = 0;
     }
-    _currentPdfPage = widget.initialPdfPage < 0 ? 0 : widget.initialPdfPage;
+    final pdfPage = widget.initialPdfPage ?? _saved.index;
+    _currentPdfPage = pdfPage < 0 ? 0 : pdfPage;
     // الحفظ يُعلم المخزن، فلا يكون أثناء بناء الشاشة.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _recordActivity());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _recordActivity();
+      // يُحفظ عند الفتح أيضاً، فلا يضيع موضع قديم بفتح كتاب بعده.
+      _savePosition(_position == _saved.index ? _saved.scroll : 0);
+      _restoreScroll();
+    });
 
     if (widget.book.hasAttachedFile && widget.book.isText) {
       _loadFileText();
@@ -169,10 +181,11 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
         _paged = json['paged'] == true;
         _currentChapterIndex = chapters.isEmpty
             ? 0
-            : widget.initialChapterIndex.clamp(0, chapters.length - 1);
+            : _initialChapter.clamp(0, chapters.length - 1);
         _isLoadingFile = false;
       });
       _recordActivity();
+      _restoreScrollAfterLayout();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -199,6 +212,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
             _loadedFileContent = text;
             _isLoadingFile = false;
           });
+          _restoreScrollAfterLayout();
         }
         return;
       }
@@ -210,6 +224,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
             _loadedFileContent = text;
             _isLoadingFile = false;
           });
+          _restoreScrollAfterLayout();
         }
       } else {
         if (mounted) {
@@ -229,15 +244,45 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     }
   }
 
-  /// يحفظ الفصل، أو صفحة PDF، ليعود إليه "أكمل من حيث توقفت".
+  int get _position => _chapters.isEmpty && widget.book.isPdf
+      ? _currentPdfPage
+      : _currentChapterIndex;
+
+  /// يسجّل الكتاب وموضعه في «أكمل من حيث توقفت».
   void _recordActivity() => LastActivityStore.record(
     ActivityKind.book,
     ref: widget.book.id,
     title: widget.book.title,
-    position: _chapters.isEmpty && widget.book.isPdf
-        ? _currentPdfPage
-        : _currentChapterIndex,
+    position: _position,
   );
+
+  void _savePosition([double scroll = 0]) =>
+      BookPosition.save(widget.book.id, BookPosition(_position, scroll));
+
+  /// يحفظ موضع التمرير حين يهدأ.
+  bool _onScrollEnd(ScrollEndNotification notification) {
+    // النص القابل للتحديد له تمرير داخلي لا يعنينا.
+    if (notification.depth != 0) return false;
+    final metrics = notification.metrics;
+    _savePosition(
+      metrics.maxScrollExtent <= 0
+          ? 0
+          : (metrics.pixels / metrics.maxScrollExtent).clamp(0.0, 1.0),
+    );
+    return false;
+  }
+
+  void _restoreScrollAfterLayout() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => _restoreScroll());
+
+  /// يعود إلى موضع التمرير المحفوظ إن فُتح الفصل نفسه.
+  void _restoreScroll() {
+    if (!mounted || !_scrollController.hasClients || _saved.scroll <= 0) return;
+    if (_currentChapterIndex != _saved.index) return;
+    _scrollController.jumpTo(
+      _saved.scroll * _scrollController.position.maxScrollExtent,
+    );
+  }
 
   void _changeChapter(int index) {
     if (index < 0 || index >= _chapters.length) return;
@@ -246,6 +291,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
       _currentChapterIndex = index;
     });
     _recordActivity();
+    _savePosition();
     _scrollController.animateTo(
       0,
       duration: const Duration(milliseconds: 250),
@@ -472,7 +518,10 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
                     _currentPdfPage = page ?? 0;
                     _totalPdfPages = total ?? 0;
                   });
-                  if (moved) _recordActivity();
+                  if (moved) {
+                    _recordActivity();
+                    _savePosition();
+                  }
                 }
               },
             ),

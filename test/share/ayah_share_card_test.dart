@@ -90,7 +90,12 @@ void main() {
 
       // Flowing text: the ayah in the font chosen for it.
       await tester.runAsync(
-        () => UserDataStore.instance.setMushafStyle(MushafStyle.text),
+        () async {
+        await UserDataStore.instance.setMushafStyle(MushafStyle.text);
+        await UserDataStore.instance.setQuranFontFamily(
+          QuranFontFamilyOption.scheherazade,
+        );
+      },
       );
       await pumpCard();
       expect(find.byType(QcfAyahText), findsNothing);

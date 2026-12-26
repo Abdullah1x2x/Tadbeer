@@ -37,6 +37,10 @@ enum QuranFontSizeOption {
 
 /// خطوط المصحف المفتوحة المصدر المضمّنة في التطبيق.
 enum QuranFontFamilyOption {
+  /// الافتراضي: Digital Khatt، بنص صفحات المدينة لا بنص تنزيل، فعلامات الوقف في
+  /// تنزيل تنفصل فيه عن كلماتها.
+  madinah,
+
   scheherazade,
 
   notoNaskh,
@@ -60,13 +64,15 @@ enum QuranFontFamilyOption {
         return 'Lateef';
       case QuranFontFamilyOption.amiriQuran:
         return 'AmiriQuran';
+      case QuranFontFamilyOption.madinah:
+        return 'DigitalKhatt';
     }
   }
 
   String get labelArabic {
     switch (this) {
       case QuranFontFamilyOption.scheherazade:
-        return 'خط شهرزاد القرآني (موصى به)';
+        return 'خط شهرزاد القرآني';
       case QuranFontFamilyOption.notoNaskh:
         return 'خط النسخ الواضح (نوتو)';
       case QuranFontFamilyOption.harmattan:
@@ -75,13 +81,15 @@ enum QuranFontFamilyOption {
         return 'خط لطيف القرآني';
       case QuranFontFamilyOption.amiriQuran:
         return 'خط أميري القرآني';
+      case QuranFontFamilyOption.madinah:
+        return 'خط مصحف المدينة (موصى به)';
     }
   }
 
   String get labelEnglish {
     switch (this) {
       case QuranFontFamilyOption.scheherazade:
-        return 'Scheherazade New (Recommended)';
+        return 'Scheherazade New';
       case QuranFontFamilyOption.notoNaskh:
         return 'Noto Naskh Arabic';
       case QuranFontFamilyOption.harmattan:
@@ -90,6 +98,8 @@ enum QuranFontFamilyOption {
         return 'Lateef Quranic';
       case QuranFontFamilyOption.amiriQuran:
         return 'Amiri Quranic';
+      case QuranFontFamilyOption.madinah:
+        return 'Madinah Mushaf (Recommended)';
     }
   }
 
@@ -109,6 +119,8 @@ enum QuranFontFamilyOption {
         return 'خط نسخي رشيق وهادئ بمسافات متوازنة';
       case QuranFontFamilyOption.amiriQuran:
         return 'الخط الكلاسيكي المستوحى من مصحف بولاق الأميري';
+      case QuranFontFamilyOption.madinah:
+        return 'الخط نفسه الذي تُكتب به صفحات مصحف المدينة';
     }
   }
 
@@ -125,6 +137,8 @@ enum QuranFontFamilyOption {
         return 'Graceful, light Naskh style with harmonious spacing';
       case QuranFontFamilyOption.amiriQuran:
         return 'Classical typeface inspired by the historic Bulaq Amiri Mushaf';
+      case QuranFontFamilyOption.madinah:
+        return 'The same script as the Madinah Mushaf pages';
     }
   }
 
@@ -138,8 +152,11 @@ enum MushafStyle {
   /// صفحات مصحف المدينة بخط Digital Khatt كما في المطبوع؛ العرض الأساسي.
   madinah,
 
-  /// نص عثماني متدفق بالخط المختار؛ لا يحتاج تحميلاً.
+  /// نص عثماني متدفق بالخط المختار.
   text,
+
+  /// كالنص المتدفق، وكل آية تبدأ في سطر جديد.
+  ayahs,
 }
 
 /// إعدادات القارئ المحفوظة على الجهاز: المظهر واللغة والخطوط والقراءة.
@@ -199,15 +216,24 @@ class UserSettings {
   /// آخر إصدار تجاهله المستخدم (لا يُزعجه بالتنبيه مجدداً).
   final String? dismissedUpdateVersion;
 
-  /// اسم خط المصحف للاستخدام المباشر في أنماط النص.
-  String get quranFontFamilyName => quranFontFamily.fontFamily;
+  /// هل تُكتب الآيات بخط مصحف المدينة ونص صفحاته، في صفحاته أو في النص المتدفق.
+  bool get usesMadinahScript =>
+      mushafStyle == MushafStyle.madinah ||
+      quranFontFamily == QuranFontFamilyOption.madinah;
+
+  /// خط نص تنزيل في أنماط النص؛ ومع خط المدينة هو البديل حتى يجهز نص صفحاته
+  /// (انظر [usesMadinahScript]).
+  String get quranFontFamilyName =>
+      quranFontFamily == QuranFontFamilyOption.madinah
+      ? QuranFontFamilyOption.scheherazade.fontFamily
+      : quranFontFamily.fontFamily;
 
   const UserSettings({
     this.themeMode = ThemeMode.light,
     this.languageCode = 'ar',
     this.hideTadbeerIntroPermanently = false,
     this.quranFontOption = QuranFontSizeOption.medium,
-    this.quranFontFamily = QuranFontFamilyOption.scheherazade,
+    this.quranFontFamily = QuranFontFamilyOption.madinah,
     this.quranFontSize = defaultQuranFontSize,
     this.flowingTextScale = 1.0,
     this.ayahLinkFontSize = 18.0,
@@ -226,6 +252,7 @@ class UserSettings {
     'hideTadbeerIntroPermanently': hideTadbeerIntroPermanently,
     'quranFontOption': quranFontOption.name,
     'quranFontFamily': quranFontFamily.name,
+    'madinahFontDefault': true,
     'quranFontSize': quranFontSize,
     'flowingTextScale': flowingTextScale,
     'ayahLinkFontSize': ayahLinkFontSize,
@@ -261,13 +288,20 @@ class UserSettings {
       );
     }
 
-    QuranFontFamilyOption familyOpt = QuranFontFamilyOption.scheherazade;
+    QuranFontFamilyOption familyOpt = QuranFontFamilyOption.madinah;
     final familyStr = json['quranFontFamily'] as String?;
     if (familyStr != null) {
       familyOpt = QuranFontFamilyOption.values.firstWhere(
         (e) => e.name == familyStr || e.fontFamily == familyStr,
-        orElse: () => QuranFontFamilyOption.scheherazade,
+        orElse: () => QuranFontFamilyOption.madinah,
       );
+    }
+    // قبل أن يصير خط المدينة الافتراضي حُفظ شهرزاد دون اختيار؛ فمن لا يقرأ النص
+    // المتدفق ينتقل إلى الافتراضي الجديد، ومن يقرؤه يبقى على خطه.
+    if (json['madinahFontDefault'] != true &&
+        familyOpt == QuranFontFamilyOption.scheherazade &&
+        json['mushafStyle'] != MushafStyle.text.name) {
+      familyOpt = QuranFontFamilyOption.madinah;
     }
 
     double quranSize = UserSettings.defaultQuranFontSize;

@@ -7,7 +7,6 @@ import '../../core/theme/theme.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/motion/app_motion.dart';
 import '../../core/utils/arabic_search_normalizer.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../data/quran/quran_repository.dart';
 import '../../data/storage/user_data_store.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
@@ -612,7 +611,7 @@ class _SearchScreenState extends State<SearchScreen> {
             item.ayahNumber!,
           )
         : null;
-    if (ayah == null || settings.mushafStyle != MushafStyle.madinah) {
+    if (ayah == null || !settings.usesMadinahScript) {
       return text;
     }
     return QcfAyahText(ayah: ayah, fontSize: 19, color: color, fallback: text);

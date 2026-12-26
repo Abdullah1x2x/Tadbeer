@@ -49,6 +49,10 @@ extension _QuranScreenDialogs on _QuranScreenState {
                           value: MushafStyle.text,
                           label: Text(context.l10n.mushafStyleText),
                         ),
+                        ButtonSegment(
+                          value: MushafStyle.ayahs,
+                          label: Text(context.l10n.mushafStyleAyahs),
+                        ),
                       ],
                       selected: {settings.mushafStyle},
                       showSelectedIcon: false,
@@ -56,8 +60,8 @@ extension _QuranScreenDialogs on _QuranScreenState {
                           UserDataStore.instance.setMushafStyle(v.first),
                     ),
                     const SizedBox(height: 16),
-                    // اختيار الخط يخص النص المتدفق وحده.
-                    if (settings.mushafStyle == MushafStyle.text) ...[
+                    // اختيار الخط لا يخص صفحات المدينة.
+                    if (settings.mushafStyle != MushafStyle.madinah) ...[
                       Text(
                         context.l10n.quranFontFamily,
                         style: const TextStyle(
@@ -115,11 +119,12 @@ extension _QuranScreenDialogs on _QuranScreenState {
                           ),
                         ),
                         child: Text(
-                          'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+                          settings.usesMadinahScript
+                              ? QcfPageBody.digitalKhattBasmala
+                              : 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
                           textAlign: TextAlign.center,
                           textDirection: TextDirection.rtl,
-                          style: TextStyle(
-                            fontFamily: settings.quranFontFamilyName,
+                          style: QcfPageBody.scriptStyle(
                             fontSize: 20 * settings.flowingTextScale,
                             color: MushafPalette.of(
                               isDark: isDark,

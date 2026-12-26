@@ -13,7 +13,11 @@ class QcfGlyphs {
   /// نص الكلمات، بينها مسافات.
   final String text;
 
-  const QcfGlyphs._(this.text);
+  /// كلمات الآية وحدها، ثم علامة رقمها، لمن يلوّنهما أو يفصل بينهما.
+  final String words;
+  final String endMark;
+
+  const QcfGlyphs._(this.text, {this.words = '', this.endMark = ''});
 
   /// كلمات [ayah] في التخطيط.
   static List<QcfWord> _words(Ayah ayah) {
@@ -43,7 +47,17 @@ class QcfGlyphs {
     final words = _words(ayah);
     return words.isEmpty
         ? null
-        : QcfGlyphs._('${words.map((w) => w.code).join(' ')} ');
+        : QcfGlyphs._(
+            '${words.map((w) => w.code).join(' ')} ',
+            words: [
+              for (final w in words)
+                if (!w.isEnd) w.code,
+            ].join(' '),
+            endMark: [
+              for (final w in words)
+                if (w.isEnd) w.code,
+            ].join(),
+          );
   }
 
   /// رموز المقطع [excerpt] من [ayah]، أو null إن لم تطابق كلماته كلمات الآية.

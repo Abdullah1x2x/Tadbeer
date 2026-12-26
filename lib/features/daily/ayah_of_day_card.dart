@@ -14,7 +14,6 @@ import '../focus/focus_mode_screen.dart';
 import '../../data/quran/quran_models.dart';
 import '../../data/quran/quran_repository.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
-import '../../data/models/user_settings_model.dart';
 import '../share/ayah_share_sheet.dart';
 import '../../data/models/tadbeer_model.dart';
 import '../tadbeer/tadbeer_pause_sheet.dart';
@@ -719,7 +718,7 @@ class _VerseLook {
 
   /// هل اختار القارئ مصحف المدينة.
   static bool get madinah =>
-      UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah;
+      UserDataStore.instance.settings.usesMadinahScript;
 
   /// أشكال [ayahs]: كلها بخطوط المدينة متى حُمّلت جميعاً، فلا تخلط البطاقة بين
   /// الخطين.

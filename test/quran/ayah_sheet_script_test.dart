@@ -73,7 +73,12 @@ void main() {
 
   testWidgets('the flowing text view keeps the reader\'s font', (tester) async {
     await tester.runAsync(
-      () => UserDataStore.instance.setMushafStyle(MushafStyle.text),
+      () async {
+        await UserDataStore.instance.setMushafStyle(MushafStyle.text);
+        await UserDataStore.instance.setQuranFontFamily(
+          QuranFontFamilyOption.scheherazade,
+        );
+      },
     );
     await pumpSheet(tester, 3, 7);
     expect(find.byType(QcfAyahText), findsNothing);

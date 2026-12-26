@@ -293,8 +293,7 @@ class _VerseCanvasNode extends StatelessWidget {
                     for (var a = verse.ayahNumber; a <= verse.effectiveEndAyah; a++)
                       QuranRepository.instance.getAyah(verse.surahNumber, a),
                   ].whereType<Ayah>().toList();
-                  final isMadinah = UserDataStore.instance.settings.mushafStyle ==
-                      MushafStyle.madinah;
+                  final isMadinah = UserDataStore.instance.settings.usesMadinahScript;
                   return Column(
                     children: [
                       for (final a in rangeAyahs)
@@ -339,7 +338,7 @@ class _VerseCanvasNode extends StatelessWidget {
                 },
               )
             else if (ayah != null)
-              UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah
+              UserDataStore.instance.settings.usesMadinahScript
                   ? QcfAyahText(
                       ayah: ayah,
                       fontSize: fontSize * 0.78,

@@ -131,7 +131,7 @@ class _QuranScreenState extends State<QuranScreen> {
 
   String _settingsSignature() {
     final s = UserDataStore.instance.settings;
-    return '${s.quranFontFamilyName}|${s.mushafStyle}|${s.flowingTextScale}|${s.mushafPaperTone}|${s.quranFontSize}';
+    return '${s.quranFontFamily.name}|${s.mushafStyle}|${s.flowingTextScale}|${s.mushafPaperTone}|${s.quranFontSize}';
   }
 
   /// يُضبط قبل انتقال لم يقم به القارئ (كمزامنة التبويب)، فلا يُحسب ولا يُحفظ
@@ -146,6 +146,47 @@ class _QuranScreenState extends State<QuranScreen> {
 
   /// آخر آية رُئيت عليها التلاوة، لتتبعها صفحة بصفحة.
   int? _audioAyahId;
+
+  /// يظهر شريط التلاوة وحده والأدوات مخفية: عند بدء التشغيل ثم يختفي، ويبقى
+  /// ما دام التشغيل موقوفاً مؤقتاً.
+  bool _audioPeek = false;
+  Timer? _audioPeekTimer;
+  static const _audioPeekDuration = Duration(seconds: 4);
+
+  /// آخر طلب تشغيل رُئي، لتمييز البدء من انتقال التلاوة بين الآيات.
+  int _audioRequest = QuranAudio.instance.request;
+  bool _audioHeld = false;
+
+  void _updateAudioPeek(QuranAudio audio) {
+    if (!audio.active) {
+      _audioPeekTimer?.cancel();
+      _audioPeek = _audioHeld = false;
+      return;
+    }
+    final started = audio.request != _audioRequest;
+    _audioRequest = audio.request;
+    // الوقفة بين الآيات وانتهاء الآية الواحدة ليسا إيقافاً من القارئ.
+    final held = !audio.playing && !audio.resting && !audio.finished;
+    final released = _audioHeld && !held;
+    _audioHeld = held;
+    if (held) {
+      _audioPeekTimer?.cancel();
+      _audioPeek = true;
+    } else if (started || released) {
+      _audioPeek = true;
+      _hideAudioPeekLater();
+    }
+  }
+
+  void _hideAudioPeekLater() {
+    _audioPeekTimer?.cancel();
+    if (!_audioPeek || _audioHeld) return;
+    _audioPeekTimer = Timer(_audioPeekDuration, () {
+      // قارئ الشاشة يحتاج وقتاً ليصل إلى الأزرار، فلا يختفي عنه.
+      if (!mounted || MediaQuery.accessibleNavigationOf(context)) return;
+      setState(() => _audioPeek = false);
+    });
+  }
 
   /// يقيس الشريط السفلي، ليقع شريط التلاوة فوقه مباشرة.
   final _bottomBarKey = GlobalKey();
@@ -358,6 +399,7 @@ class _QuranScreenState extends State<QuranScreen> {
       }
     }
     if (ayah == null) _audioAyahId = null;
+    _updateAudioPeek(audio);
     setState(() {});
     _measureSoon();
   }
@@ -385,6 +427,7 @@ class _QuranScreenState extends State<QuranScreen> {
     QuranAudio.instance.removeListener(_onAudio);
     _suppressTimer?.cancel();
     _autoCountTimer?.cancel();
+    _audioPeekTimer?.cancel();
     _saveTimer?.cancel();
     if (_pagesToCount.isNotEmpty) _saveCountedPages();
     _pagerPosition?.isScrollingNotifier.removeListener(_onPagerScrolling);
@@ -646,6 +689,8 @@ class _QuranScreenState extends State<QuranScreen> {
     }
     setState(() {
       _showTopBar = !_showTopBar;
+      // إخفاء الأدوات يخفي الشريط معها، إلا إن كان التشغيل موقوفاً.
+      if (!_showTopBar && !_audioHeld) _audioPeek = false;
     });
     widget.controlsVisible?.value = _showTopBar;
   }
@@ -1109,15 +1154,19 @@ class _QuranScreenState extends State<QuranScreen> {
               bottom:
                   MediaQuery.paddingOf(context).bottom + _bottomBarHeight + 16,
               child: IgnorePointer(
-                ignoring: !_showTopBar,
+                ignoring: !_showTopBar && !_audioPeek,
                 child: AnimatedOpacity(
-                  opacity: _showTopBar ? 1.0 : 0.0,
+                  opacity: _showTopBar || _audioPeek ? 1.0 : 0.0,
                   duration: shouldAnimate ? AppMotion.chrome : Duration.zero,
                   curve: Curves.easeInOut,
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
-                      child: const AudioBar(),
+                      // استعماله يمدّ ظهوره.
+                      child: Listener(
+                        onPointerDown: (_) => _hideAudioPeekLater(),
+                        child: const AudioBar(),
+                      ),
                     ),
                   ),
                 ),

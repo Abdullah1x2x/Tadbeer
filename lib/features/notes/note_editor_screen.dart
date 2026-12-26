@@ -8,7 +8,6 @@ import '../../data/storage/user_data_store.dart';
 import '../../core/utils/text_direction.dart';
 import 'note_pdf_exporter.dart';
 import '../../data/models/note_model.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../data/quran/quran_repository.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
 import '../../core/design_system/app_icons.dart';
@@ -448,7 +447,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                             existing.ayahNumber!,
                                           )
                                         : null;
-                                    final isMadinah = UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah;
+                                    final isMadinah = UserDataStore.instance.settings.usesMadinahScript;
                                     final fallback = Text(
                                       '﴿ ${existing.ayahText} ﴾',
                                       textAlign: TextAlign.center,

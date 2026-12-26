@@ -3150,6 +3150,12 @@ abstract class AppLocalizations {
   /// **'نص متدفق'**
   String get mushafStyleText;
 
+  /// No description provided for @mushafStyleAyahs.
+  ///
+  /// In ar, this message translates to:
+  /// **'آية تحت آية'**
+  String get mushafStyleAyahs;
+
   /// No description provided for @widgetPortionDone.
   ///
   /// In ar, this message translates to:
@@ -3269,6 +3275,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'نص متدفق بالخط الذي تختاره.'**
   String get mushafStyleTextHint;
+
+  /// No description provided for @mushafStyleAyahsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل آية في سطر جديد، بالخط الذي تختاره.'**
+  String get mushafStyleAyahsHint;
 
   /// No description provided for @khatmaStartNow.
   ///

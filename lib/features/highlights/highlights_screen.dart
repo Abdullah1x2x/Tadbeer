@@ -5,7 +5,6 @@ import '../../core/theme/theme.dart';
 import '../../core/design_system/design_system.dart';
 import '../../data/storage/user_data_store.dart';
 import '../../core/utils/arabic_search_normalizer.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../data/quran/quran_repository.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
 import '../quran/qcf/qcf_layout.dart';
@@ -268,8 +267,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
                                                 borderRadius:
                                                     BorderRadius.circular(6),
                                               ),
-                                              child: style ==
-                                                      MushafStyle.madinah
+                                              child: UserDataStore.instance.settings.usesMadinahScript
                                                   ? QcfAyahText(
                                                       ayah: ayah,
                                                       fontSize: 14,

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../app/localization.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/design_system/app_icons.dart';
-import '../../../data/models/user_settings_model.dart';
 import '../../../data/storage/user_data_store.dart';
 import '../../../core/utils/arabic_search_normalizer.dart';
 import '../../../data/quran/quran_models.dart';
@@ -430,7 +429,7 @@ class _AddVerseToLinkDialogState extends State<AddVerseToLinkDialog> {
     final added = _isAdded(ayah);
     final gold = AppColors.accentGold(context);
     final isMadinah =
-        UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah;
+        UserDataStore.instance.settings.usesMadinahScript;
 
     return [
       Container(

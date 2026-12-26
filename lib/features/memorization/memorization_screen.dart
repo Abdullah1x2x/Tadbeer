@@ -9,7 +9,6 @@ import '../../core/design_system/app_icons.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/arabic_search_normalizer.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../data/quran/quran_models.dart';
 import '../../data/quran/quran_repository.dart';
 import '../../data/storage/user_data_store.dart';
@@ -693,7 +692,7 @@ class _HifzSessionScreenState extends State<HifzSessionScreen> {
       textDirection: TextDirection.rtl,
       style: TextStyle(fontFamily: font, fontSize: 26, height: 2.1),
     );
-    if (UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah) {
+    if (UserDataStore.instance.settings.usesMadinahScript) {
       return KeyedSubtree(
         key: const ValueKey('full'),
         child: QcfAyahText(

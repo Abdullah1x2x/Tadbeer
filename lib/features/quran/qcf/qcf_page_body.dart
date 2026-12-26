@@ -11,7 +11,6 @@ import '../../../data/quran/quran_repository.dart';
 import '../widgets/surah_header_banner.dart';
 import 'kashida.dart';
 import 'qcf_layout.dart';
-import '../../../data/models/user_settings_model.dart';
 import '../../../data/storage/user_data_store.dart';
 
 /// متن صفحة مصحف المدينة بخط Digital Khatt، خط واحد تُمدّ أسطره بالكشيدة.
@@ -69,7 +68,7 @@ class QcfPageBody extends StatefulWidget {
   /// مصحف المدينة، وإلا الخط الذي اختاره القارئ للنص المتدفق.
   static String get scriptFamily {
     final store = UserDataStore.instance;
-    return store.settings.mushafStyle == MushafStyle.madinah
+    return store.settings.usesMadinahScript
         ? digitalKhattFamily
         : store.quranFontFamily;
   }

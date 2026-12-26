@@ -257,6 +257,10 @@ class SettingsScreen extends StatelessWidget {
                               value: MushafStyle.text,
                               label: Text(l10n.mushafStyleText),
                             ),
+                            ButtonSegment(
+                              value: MushafStyle.ayahs,
+                              label: Text(l10n.mushafStyleAyahs),
+                            ),
                           ],
                           selected: {settings.mushafStyle},
                           showSelectedIcon: false,
@@ -265,9 +269,11 @@ class SettingsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          madinah
-                              ? l10n.mushafStyleMadinahHint
-                              : l10n.mushafStyleTextHint,
+                          switch (settings.mushafStyle) {
+                            MushafStyle.madinah => l10n.mushafStyleMadinahHint,
+                            MushafStyle.text => l10n.mushafStyleTextHint,
+                            MushafStyle.ayahs => l10n.mushafStyleAyahsHint,
+                          },
                           style: TextStyle(
                             fontSize: 12.5,
                             height: 1.5,
@@ -275,7 +281,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
                         const Divider(height: 28),
-                        // اختيار الخط يخص النص المتدفق وحده.
+                        // اختيار الخط لا يخص صفحات المدينة.
                         if (!madinah) ...[
                           Row(
                             children: [
@@ -411,9 +417,9 @@ class SettingsScreen extends StatelessWidget {
                               width: 0.8,
                             ),
                           ),
-                          child: madinah
+                          child: settings.usesMadinahScript
                               ? MadinahPreview(
-                                  zoom: 1,
+                                  zoom: madinah ? 1 : settings.flowingTextScale,
                                   color: MushafPalette.of(
                                     isDark: isDark,
                                     tone: settings.mushafPaperTone,

@@ -20,7 +20,6 @@ import '../../data/quran/quran_models.dart';
 import '../../data/quran/quran_repository.dart';
 import 'widget_ayah_image.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
-import '../../data/models/user_settings_model.dart';
 
 class HomeWidgetSync {
   HomeWidgetSync._();
@@ -141,7 +140,7 @@ class HomeWidgetSync {
     try {
       // خط المصحف المختار؛ تغييره يعيد رسم كل الصور.
       final settings = UserDataStore.instance.settings;
-      final madinah = settings.mushafStyle == MushafStyle.madinah;
+      final madinah = settings.usesMadinahScript;
       final font = UserDataStore.instance.quranFontFamily;
       final stamp = '$_imageStyle-${madinah ? 'madinah' : font}';
       final sameStyle =

@@ -9,7 +9,6 @@ import '../../core/utils/text_direction.dart';
 import 'note_pdf_exporter.dart';
 import 'tadbeer_journal_exporter.dart';
 import '../../data/models/note_model.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../data/quran/quran_repository.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
 import '../quran/screens/quran_screen.dart';
@@ -510,8 +509,7 @@ class _NoteCard extends StatelessWidget {
                             )
                           : null;
                       final isMadinah =
-                          UserDataStore.instance.settings.mushafStyle ==
-                          MushafStyle.madinah;
+                          UserDataStore.instance.settings.usesMadinahScript;
                       final fallback = Text(
                         '﴿ ${note.ayahText} ﴾',
                         textDirection: TextDirection.rtl,

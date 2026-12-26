@@ -18,7 +18,6 @@ import '../../data/quran/quran_models.dart';
 import '../../data/quran/quran_repository.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
 import 'export_actions.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../core/design_system/app_icons.dart';
 
 /// مقاس بطاقة المشاركة.
@@ -81,7 +80,7 @@ class _AyahShareSheetState extends State<AyahShareSheet> {
   Future<Uint8List?> _capture() async {
     // خطوط مصحف المدينة تُحمّل مع صفحتها؛ ننتظرها كي لا تلتقط الصورة الخط
     // البديل.
-    if (UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah &&
+    if (UserDataStore.instance.settings.usesMadinahScript &&
         QcfGlyphs.of(widget.ayah) == null) {
       if (await QcfGlyphs.prepare(widget.ayah)) {
         // إطار واحد لترسم الخطوط مكان البديل.
@@ -338,7 +337,7 @@ class AyahCard extends StatelessWidget {
     // بطاقة القصة الأطول تتسع لنص أكبر.
     final verseSize = height > width ? 28.0 : 24.0;
     final madinah =
-        UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah;
+        UserDataStore.instance.settings.usesMadinahScript;
 
     return Directionality(
       textDirection: TextDirection.rtl,

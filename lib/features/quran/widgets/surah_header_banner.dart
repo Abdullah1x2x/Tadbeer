@@ -350,19 +350,21 @@ class BismillahBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fontFamily = UserDataStore.instance.quranFontFamily;
+    final settings = UserDataStore.instance.settings;
+    final madinah = settings.usesMadinahScript;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: Center(
         child: Text(
-          'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+          madinah
+              ? QcfPageBody.digitalKhattBasmala
+              : 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: fontFamily,
-            fontSize: 17,
+          style: QcfPageBody.scriptStyle(
+            fontSize: madinah ? 20 : 17,
             color: MushafPalette.of(
               isDark: isDark,
-              tone: UserDataStore.instance.settings.mushafPaperTone,
+              tone: settings.mushafPaperTone,
             ).text,
           ),
         ),

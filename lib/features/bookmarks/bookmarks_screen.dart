@@ -6,7 +6,6 @@ import '../../core/design_system/design_system.dart';
 import '../../data/storage/user_data_store.dart';
 import '../../core/utils/arabic_search_normalizer.dart';
 import '../../data/models/bookmark_model.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../data/quran/quran_models.dart';
 import '../../data/quran/quran_repository.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
@@ -301,7 +300,7 @@ class _BookmarkTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 if (ayahText.isNotEmpty)
-                  (style == MushafStyle.madinah && ayah != null)
+                  (UserDataStore.instance.settings.usesMadinahScript && ayah != null)
                       ? QcfAyahText(
                           ayah: ayah!,
                           fontSize: 14,

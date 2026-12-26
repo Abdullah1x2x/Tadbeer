@@ -14,7 +14,6 @@ import '../qcf/qcf_ayah_text.dart';
 import '../qcf/qcf_layout.dart';
 import '../../ayah_links/widgets/ayah_link_picker_dialog.dart';
 import '../../audio/quran_audio.dart';
-import '../../../data/models/user_settings_model.dart';
 import '../../memorization/memorization_model.dart';
 import '../../share/ayah_share_sheet.dart';
 import '../../tadbeer/tadbeer_pause_sheet.dart';
@@ -280,7 +279,7 @@ class _AyahActionSheetState extends State<AyahActionSheet> {
                 ),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                  child: storage.settings.mushafStyle == MushafStyle.madinah
+                  child: storage.settings.usesMadinahScript
                       ? QcfAyahText(
                           ayah: widget.ayah,
                           fontSize: 23,

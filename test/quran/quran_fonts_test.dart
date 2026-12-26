@@ -50,7 +50,7 @@ void main() {
     });
 
     test(
-      '2. Default Quran font family is ScheherazadeNew and can be switched',
+      '2. Tanzil text is in ScheherazadeNew by default and can be switched',
       () async {
         expect(UserDataStore.instance.quranFontFamily, 'ScheherazadeNew');
 

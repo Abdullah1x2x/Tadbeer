@@ -1770,6 +1770,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mushafStyleText => 'Flowing text';
 
   @override
+  String get mushafStyleAyahs => 'Ayah by ayah';
+
+  @override
   String get widgetPortionDone => 'Today’s portion is done';
 
   @override
@@ -1829,6 +1832,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mushafStyleTextHint => 'Flowing text in the font you choose.';
+
+  @override
+  String get mushafStyleAyahsHint =>
+      'Each ayah starts on a new line, in the font you choose.';
 
   @override
   String get khatmaStartNow => 'Start now';

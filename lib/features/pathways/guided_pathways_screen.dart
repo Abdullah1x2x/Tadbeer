@@ -9,7 +9,6 @@ import '../../core/design_system/design_system.dart';
 import '../../core/motion/app_motion.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/tadbeer_model.dart';
-import '../../data/models/user_settings_model.dart';
 import '../../data/quran/quran_models.dart';
 import '../../data/quran/quran_repository.dart';
 import '../../data/storage/user_data_store.dart';
@@ -495,7 +494,7 @@ class _DayCard extends StatelessWidget {
         height: 2,
       ),
     );
-    return UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah
+    return UserDataStore.instance.settings.usesMadinahScript
         ? QcfAyahText(
             ayah: ayah,
             fontSize: 22,

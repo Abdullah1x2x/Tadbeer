@@ -118,6 +118,14 @@ void main() {
         husary.urlFor(262).toString(),
         'https://cdn.islamic.network/quran/audio/128/ar.husary/262.mp3',
       );
+      expect([for (final r in reciters) r.id], [
+        'ar.minshawi',
+        'ar.husary',
+        'ar.abdulbasitmurattal',
+        'ar.parhizgar',
+      ]);
+      // A removed reciter who was chosen before falls back to the first.
+      expect(reciterById('ar.alafasy').id, reciters.first.id);
       expect(reciterById('nobody').id, reciters.first.id);
       expect(reciterById('ar.parhizgar').lowQuality, isTrue);
       expect(reciters.where((r) => r.lowQuality), hasLength(1));

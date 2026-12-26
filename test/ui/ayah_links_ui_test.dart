@@ -278,6 +278,9 @@ void main() {
         await tester.runAsync(() async {
           // The verse in the flowing text, found by its words.
           await UserDataStore.instance.setMushafStyle(MushafStyle.text);
+          await UserDataStore.instance.setQuranFontFamily(
+            QuranFontFamilyOption.scheherazade,
+          );
           final repo = AyahLinkRepository();
           link = await repo.createLink(
             title: 'آية الكرسي ورابط التوحيد',

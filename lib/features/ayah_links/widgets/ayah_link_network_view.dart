@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 
 import '../../../app/localization.dart';
 import '../../../core/theme/theme.dart';
-import '../../../data/models/user_settings_model.dart';
 import '../../../data/storage/user_data_store.dart';
 import '../../../core/utils/arabic_search_normalizer.dart';
 import '../../../data/models/ayah_link_model.dart';
@@ -433,8 +432,7 @@ class AyahLinkNetworkViewState extends State<AyahLinkNetworkView>
                       QuranRepository.instance.getAyah(verse.surahNumber, a),
                   ].whereType<Ayah>().toList();
                   final isMadinah =
-                      UserDataStore.instance.settings.mushafStyle ==
-                          MushafStyle.madinah;
+                      UserDataStore.instance.settings.usesMadinahScript;
                   return Column(
                     children: [
                       for (final a in rangeAyahs)
@@ -491,8 +489,7 @@ class AyahLinkNetworkViewState extends State<AyahLinkNetworkView>
                 borderRadius: BorderRadius.circular(12),
               ),
               child:
-                  UserDataStore.instance.settings.mushafStyle ==
-                      MushafStyle.madinah
+                  UserDataStore.instance.settings.usesMadinahScript
                   ? QcfAyahText(
                       ayah: ayah,
                       fontSize: 18,

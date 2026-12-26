@@ -11,7 +11,6 @@ import '../../data/quran/quran_models.dart';
 import '../../data/quran/quran_repository.dart';
 import '../../app/main_shell.dart';
 import '../../core/motion/app_motion.dart';
-import '../../data/models/user_settings_model.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
 
 /// شاشة الترحيب: آية في التدبر، وخيار إخفاء الشاشة نهائياً.
@@ -305,8 +304,7 @@ class _TadbeerIntroScreenState extends State<TadbeerIntroScreen>
                                     UserDataStore
                                             .instance
                                             .settings
-                                            .mushafStyle ==
-                                        MushafStyle.madinah)
+                                            .usesMadinahScript)
                                   QcfAyahText(
                                     ayah: currentAyah,
                                     fontSize: verseFontSize,

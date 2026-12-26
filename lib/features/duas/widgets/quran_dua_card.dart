@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../../../app/localization.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/arabic_search_normalizer.dart';
-import '../../../data/models/user_settings_model.dart';
 import '../../../data/quran/quran_repository.dart';
 import '../../../data/storage/user_data_store.dart';
 import '../../quran/qcf/qcf_ayah_text.dart';
@@ -348,7 +347,7 @@ class _DuaText extends StatefulWidget {
 
 class _DuaTextState extends State<_DuaText> {
   List<QcfGlyphs>? _glyphs;
-  MushafStyle? _loadedStyle;
+  bool? _loadedMadinah;
   int _loadGeneration = 0;
 
   @override
@@ -362,7 +361,8 @@ class _DuaTextState extends State<_DuaText> {
   void didUpdateWidget(covariant _DuaText oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.dua.id != widget.dua.id ||
-        _loadedStyle != UserDataStore.instance.settings.mushafStyle) {
+        _loadedMadinah !=
+            UserDataStore.instance.settings.usesMadinahScript) {
       if (_glyphs != null) _glyphs = null;
       _loadGlyphs();
     }
@@ -376,16 +376,16 @@ class _DuaTextState extends State<_DuaText> {
 
   void _onStoreChanged() {
     if (!mounted) return;
-    if (UserDataStore.instance.settings.mushafStyle != _loadedStyle) {
+    if (UserDataStore.instance.settings.usesMadinahScript != _loadedMadinah) {
       _loadGlyphs();
     }
   }
 
   Future<void> _loadGlyphs() async {
     final gen = ++_loadGeneration;
-    final style = UserDataStore.instance.settings.mushafStyle;
-    _loadedStyle = style;
-    if (style != MushafStyle.madinah) {
+    final madinah = UserDataStore.instance.settings.usesMadinahScript;
+    _loadedMadinah = madinah;
+    if (!madinah) {
       if (_glyphs != null && mounted) setState(() => _glyphs = null);
       return;
     }

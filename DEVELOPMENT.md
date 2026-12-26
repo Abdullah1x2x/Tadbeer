@@ -13,7 +13,7 @@
 - **العمل المحلي التام دون إنترنت (Offline-First):** تعمل كافة وظائف القراءة، والتدبر، والخواطر، والفواصل، والبحث محلياً بالكامل دون اتصال. يُستخدم إذن الإنترنت (`android.permission.INTERNET`) لبث التلاوات الصوتية وفحص التحديثات وتنزيلها، والتطبيق خالٍ تماماً من أي حزم تتبع أو إعلانات أو خوادم وسيطة.
 - **مصدر وحيد للحالة (Single Source of Truth):** يعمل كلاس `UserDataStore` (وهو كلاس مفرد Singleton يرث من `ChangeNotifier`) كمخزن كاش مركزي بالذاكرة. يؤدي أي تعديل في البيانات إلى تحديث فوري لفهارس الذاكرة السريعة ($O(1)$)، وإشعار الواجهات عبر `notifyListeners()`، ثم الحفظ غير المتزامن في SQLite (`tadbeer_user_data.db`) وملف النسخة الاحتياطية.
 - **تصيير متجاوب وخالٍ من أخطاء القيود:** تم بناء عارض صفحات المصحف عبر `LayoutBuilder` و `SingleChildScrollView` لضمان منع حدوث أي خطأ تجاوز للمساحة (`RenderFlex overflow`) على مختلف قياسات الشاشات والأجهزة القابلة للطي والأجهزة اللوحية.
-- **5 خطوط قرآنية مفتوحة المصدر:** استقلال تام عن أي صيغ خطوط مقيدة؛ يعتمد التطبيق 5 خطوط مرخصة برخصة الخطوط الحرة (SIL OFL-1.1): `AmiriQuran` و `ScheherazadeNew` و `NotoNaskhArabic` و `Lateef` و `Harmattan`.
+- **6 خطوط قرآنية مفتوحة المصدر:** استقلال تام عن أي صيغ خطوط مقيدة؛ يعتمد التطبيق 6 خطوط مرخصة برخصة الخطوط الحرة (SIL OFL-1.1): `AmiriQuran` و `ScheherazadeNew` و `NotoNaskhArabic` و `Lateef` و `Harmattan` و `DigitalKhatt` (بنص صفحات المدينة لا بنص تنزيل، وإلا انفصلت علامات الوقف).
 
 ```text
 [واجهات المستخدم] ──▶ [مستودعات الميزات] ──▶ [مخزن البيانات الموحد UserDataStore]
@@ -140,7 +140,7 @@ lib/
 - **منع تجاوز الحدود (Zero-Overflow):** يعتمد مزيج `LayoutBuilder` و `SingleChildScrollView` و `ConstrainedBox(minHeight: constraints.maxHeight)` و `IntrinsicHeight`؛ مما يضمن تمدد المحتوى لملء الصفحة في الأوضاع العادية، وسلاسة التمرير الرأسي دون أي خطأ تجاوز للمساحة عند تكبير الخط (حتى 32 نقطة).
 - **عرض المصحف المزدوج:** يتحول تلقائياً على الشاشات الكبيرة (`العرض >= 900`) لعرض صفحتين متقابلتين جنباً إلى جنب مع فاصل وسطي جمالي.
 - **اتجاه الشاشة:** الهاتف عمودي دائماً، والجهاز اللوحي (أقصر بعديه 600 فأكثر) يدور؛ يقرر ذلك `lockPhonesToPortrait()` في `lib/app/bootstrap.dart` بعد أول إطار. وفي iOS يسمح `Info.plist` للآيفون بالوضع العمودي وحده.
-- **الخطوط القرآنية:** يدعم 5 خطوط حرة ومفتوحة المصدر مرخصة بـ SIL OFL-1.1 (`AmiriQuran`، `ScheherazadeNew`، `NotoNaskhArabic`، `Lateef`، `Harmattan`) عبر `UserDataStore.instance.setQuranFontFamily()`.
+- **الخطوط القرآنية:** يدعم 6 خطوط حرة ومفتوحة المصدر مرخصة بـ SIL OFL-1.1 (`AmiriQuran`، `ScheherazadeNew`، `NotoNaskhArabic`، `Lateef`، `Harmattan`، `DigitalKhatt`) عبر `UserDataStore.instance.setQuranFontFamily()`.
 - **التظليل المتصل:** يُرسم تظليل الآية خلف نصها بلون `backgroundColor` في `TextSpan` الخاص بها، فيتصل عبر كلماتها وأسطرها.
 - **علامات الآيات:** تبني `_ayahMarkers` في `quran_page_parts.dart` أيقونات الفاصل والملاحظة والتدبر والحفظ مرة واحدة للعرضين. في الصفحة المتدفقة تظهر شارةً بعد رقم الآية، وفي صفحة مصحف المدينة (`QcfPageBody.markersFor`) تُرسم فوق رقم الآية داخل `WidgetSpan` بلا مقاس، فلا يتغيّر عرض السطر المطبوع.
 - **الشاشات الكبيرة في ملفات part:** الدوال التي لا تستدعي `setState` في امتدادات خاصة بجانب شاشتها (`quran_page_parts.dart` و`quran_screen_dialogs.dart`، ومثلها للتسبيح والإعدادات وقارئ الكتب).

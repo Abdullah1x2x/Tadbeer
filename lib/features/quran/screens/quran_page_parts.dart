@@ -2,6 +2,9 @@ part of 'quran_page_view.dart';
 
 /// أجزاء صفحة المصحف: الرأس والتذييل ونص الآيات.
 extension _QuranPageParts on _QuranPageViewState {
+  /// حروف Digital Khatt أصغر من غيرها بالحجم نفسه.
+  static const _madinahScale = 1.12;
+
   /// أيقونات ما على الآية بألوانها: فاصل، وخاطرة، وتدبر، وحفظ.
   List<(IconData, Color)> _ayahMarkers(
     UserDataStore storage,
@@ -283,7 +286,7 @@ extension _QuranPageParts on _QuranPageViewState {
                 const SizedBox(height: 6),
               ],
             ],
-            _buildAyahsParagraph(
+            _buildAyahs(
               context: context,
               ayahs: block.ayahs,
               fontSize: fontSize,
@@ -325,7 +328,7 @@ extension _QuranPageParts on _QuranPageViewState {
               ),
             ],
           ],
-          _buildAyahsParagraph(
+          _buildAyahs(
             context: context,
             ayahs: block.ayahs,
             fontSize: fontSize,
@@ -334,6 +337,44 @@ extension _QuranPageParts on _QuranPageViewState {
             isCentered: false,
           ),
           const SizedBox(height: 6),
+        ],
+      ],
+    );
+  }
+
+  /// آيات السورة في الصفحة: فقرة واحدة، أو كل آية وحدها وبينها فاصل خفيف.
+  Widget _buildAyahs({
+    required BuildContext context,
+    required List<Ayah> ayahs,
+    required double fontSize,
+    required bool isDark,
+    required UserDataStore storage,
+    required bool isCentered,
+  }) {
+    Widget paragraph(List<Ayah> ayahs) => _buildAyahsParagraph(
+      context: context,
+      ayahs: ayahs,
+      fontSize: fontSize,
+      isDark: isDark,
+      storage: storage,
+      isCentered: isCentered,
+    );
+    if (storage.settings.mushafStyle != MushafStyle.ayahs) {
+      return paragraph(ayahs);
+    }
+    final line = MushafPalette.of(
+      isDark: isDark,
+      tone: storage.settings.mushafPaperTone,
+    ).frame.withValues(alpha: 0.22);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, ayah) in ayahs.indexed) ...[
+          if (i > 0) Divider(height: 13, thickness: 0.7, color: line),
+          KeyedSubtree(
+            key: ayah.id == widget.selectedAyah?.id ? _selectedAyahKey : null,
+            child: paragraph([ayah]),
+          ),
         ],
       ],
     );
@@ -357,6 +398,10 @@ extension _QuranPageParts on _QuranPageViewState {
         : AppColors.lightAccentGold;
     final fontFamily = storage.settings.quranFontFamilyName;
 
+    final madinah =
+        storage.settings.quranFontFamily == QuranFontFamilyOption.madinah;
+    final oneEach = storage.settings.mushafStyle == MushafStyle.ayahs;
+
     final spanChildren = <InlineSpan>[];
     // تُقرأ مرة للصفحة، وتُفحص لكل آية أدناه.
     final memorized = HifzStore.ids();
@@ -373,9 +418,13 @@ extension _QuranPageParts on _QuranPageViewState {
       );
       final hasIndicators = markers.isNotEmpty;
 
-      final ayahText = _QuranPageViewState._formatAyahText(ayah.text);
-      final rosetteText =
-          '\u00A0﴿${ArabicSearchNormalizer.toArabicDigits(ayah.ayahNumber)}﴾';
+      // null حتى يجهز نص المدينة، فيظهر نص تنزيل بخطه مكانه.
+      final glyphs = madinah ? QcfGlyphs.of(ayah) : null;
+      final ayahText =
+          glyphs?.words ?? _QuranPageViewState._formatAyahText(ayah.text);
+      final rosetteText = glyphs != null
+          ? '\u00A0${glyphs.endMark}'
+          : '\u00A0﴿${ArabicSearchNormalizer.toArabicDigits(ayah.ayahNumber)}﴾';
       const trailingSpace = ' ';
 
       Color? highlightColor;
@@ -395,18 +444,35 @@ extension _QuranPageParts on _QuranPageViewState {
       spanChildren.add(
         TextSpan(
           text: ayahText,
+          semanticsLabel: glyphs == null ? null : ayah.text,
           recognizer: recognizer,
-          style: TextStyle(color: textColor, backgroundColor: highlightColor),
+          style: glyphs == null
+              ? TextStyle(color: textColor, backgroundColor: highlightColor)
+              : glyphs
+                    .style(
+                      fontSize: fontSize * _madinahScale,
+                      height: 1.95,
+                      color: textColor,
+                    )
+                    .copyWith(
+                      wordSpacing: fontSize * 0.3,
+                      backgroundColor: highlightColor,
+                    ),
         ),
       );
       spanChildren.add(
         TextSpan(
           text: rosetteText,
+          semanticsLabel: glyphs == null
+              ? null
+              : ' ${ArabicSearchNormalizer.toArabicDigits(ayah.ayahNumber)}',
           recognizer: recognizer,
           style: TextStyle(
-            fontFamily: 'ScheherazadeNew',
-            fontWeight: FontWeight.bold,
-            fontSize: fontSize,
+            fontFamily: glyphs == null
+                ? 'ScheherazadeNew'
+                : QcfPageBody.digitalKhattFamily,
+            fontWeight: glyphs == null ? FontWeight.bold : null,
+            fontSize: glyphs == null ? fontSize : fontSize * _madinahScale,
             height: 1.95,
             backgroundColor: highlightColor,
             color: isSelected
@@ -500,7 +566,9 @@ extension _QuranPageParts on _QuranPageViewState {
 
     return Text.rich(
       rootSpan,
-      textAlign: isCentered ? TextAlign.center : TextAlign.justify,
+      textAlign: isCentered
+          ? TextAlign.center
+          : (oneEach ? TextAlign.start : TextAlign.justify),
       textDirection: TextDirection.rtl,
       textHeightBehavior: const TextHeightBehavior(
         applyHeightToFirstAscent: false,

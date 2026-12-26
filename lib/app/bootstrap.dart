@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
-import '../data/models/user_settings_model.dart';
 import '../data/quran/quran_repository.dart';
 import '../data/storage/user_data_store.dart';
 import '../features/audio/desktop_player.dart';
@@ -65,7 +64,7 @@ Future<void> bootstrap() async {
   );
 
   // تخطيط مصحف المدينة يُفك في الخلفية، فيجهز قبل فتح المصحف.
-  if (UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah) {
+  if (UserDataStore.instance.settings.usesMadinahScript) {
     unawaited(QcfLayout.instance.init());
   }
 }

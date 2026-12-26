@@ -3,18 +3,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
+import '../../../core/motion/app_motion.dart';
 import '../../../core/theme/theme.dart';
 import '../../../data/storage/user_data_store.dart';
 import '../../../core/utils/arabic_search_normalizer.dart';
 import '../../../data/quran/quran_models.dart';
 import '../../../data/quran/quran_repository.dart';
+import '../../audio/quran_audio.dart';
 import '../../memorization/memorization_model.dart';
 import '../widgets/ayah_rosette.dart';
 import '../widgets/mushaf_frame_painter.dart';
 import '../widgets/surah_header_banner.dart';
 import '../../../core/design_system/app_icons.dart';
 import '../../../data/models/user_settings_model.dart';
+import '../qcf/qcf_ayah_text.dart';
 import '../qcf/qcf_page_body.dart';
 import '../qcf/qcf_layout.dart';
 import '../../../app/localization.dart';
@@ -189,7 +193,47 @@ class _QuranPageViewState extends State<QuranPageView> {
   /// بناؤها إلا إن تغيّر شيء تعرضه (الإعدادات، أو علامة على إحدى آياتها).
   void _onStoreChanged() {
     final next = _contentSignature();
-    if (next != _signature && mounted) setState(() => _signature = next);
+    if (next != _signature && mounted) {
+      setState(() => _signature = next);
+      _loadMadinahText();
+    }
+  }
+
+  /// خط المدينة في النص المتدفق يحتاج نص صفحاته؛ وحتى يجهز يظهر نص تنزيل.
+  Future<void> _loadMadinahText() async {
+    final settings = UserDataStore.instance.settings;
+    if (settings.mushafStyle == MushafStyle.madinah ||
+        !settings.usesMadinahScript ||
+        QcfLayout.instance.isReady) {
+      return;
+    }
+    await QcfLayout.instance.init();
+    if (mounted) setState(() {});
+  }
+
+  /// الآية المميّزة في وضع آية تحت آية.
+  final _selectedAyahKey = GlobalKey();
+
+  /// يُظهر الآية المميّزة إن كانت خارج الشاشة: صفحة آية تحت آية أطول من
+  /// غيرها، فقد تسبق التلاوة ما يراه القارئ.
+  void _revealSelectedAyah() {
+    final box = _selectedAyahKey.currentContext?.findRenderObject();
+    if (box == null || !_scrollController.hasClients) return;
+    final viewport = RenderAbstractViewport.of(box);
+    final top = viewport.getOffsetToReveal(box, 0).offset;
+    final bottom = viewport.getOffsetToReveal(box, 1).offset;
+    final position = _scrollController.position;
+    if (position.pixels >= bottom && position.pixels <= top) return;
+    final target = (top - 24).clamp(0.0, position.maxScrollExtent);
+    if (AppMotion.shouldAnimate(context)) {
+      _scrollController.animateTo(
+        target,
+        duration: AppMotion.normal,
+        curve: AppMotion.emphasized,
+      );
+    } else {
+      _scrollController.jumpTo(target);
+    }
   }
 
   List<Ayah> _displayAyahs(int pageNumber, QuranPage page, MushafStyle style) {
@@ -211,7 +255,7 @@ class _QuranPageViewState extends State<QuranPageView> {
     final page = widget.page ?? QuranRepository.instance.getPage(pageNumber);
     final memorized = HifzStore.ids();
     final out = StringBuffer(
-      '${s.quranFontSize}|${s.flowingTextScale}|${s.quranFontFamilyName}|${s.mushafPaperTone}|'
+      '${s.quranFontSize}|${s.flowingTextScale}|${s.quranFontFamily.name}|${s.mushafPaperTone}|'
       '${s.mushafStyle}',
     );
     for (final a in _displayAyahs(pageNumber, page, s.mushafStyle)) {
@@ -235,8 +279,11 @@ class _QuranPageViewState extends State<QuranPageView> {
     _signature = _contentSignature();
     UserDataStore.instance.addListener(_onStoreChanged);
     _scrollController.addListener(_updateScrollIndicators);
+    _loadMadinahText();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _updateScrollIndicators();
+      if (!mounted) return;
+      _updateScrollIndicators();
+      _revealSelectedAyah();
     });
   }
 
@@ -252,8 +299,16 @@ class _QuranPageViewState extends State<QuranPageView> {
         _scrollController.jumpTo(0.0);
       }
     }
+    // التلاوة وحدها تحرّك الصفحة؛ لا الآية التي يلمسها القارئ.
+    final selected = widget.selectedAyah?.id;
+    final recited =
+        selected != null &&
+        selected != oldWidget.selectedAyah?.id &&
+        selected == QuranAudio.instance.current?.id;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _updateScrollIndicators();
+      if (!mounted) return;
+      _updateScrollIndicators();
+      if (recited) _revealSelectedAyah();
     });
   }
 

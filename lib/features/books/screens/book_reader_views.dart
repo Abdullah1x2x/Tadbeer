@@ -292,122 +292,125 @@ extension _BookReaderViews on _BookReaderScreenState {
         ),
 
         Expanded(
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-            physics: const BouncingScrollPhysics(),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      chapter.title,
-                      textDirection: directionOfText(chapter.title),
-                      style: TextStyle(
-                        fontFamily: 'Amiri',
-                        fontSize: _fontSize + 4,
-                        fontWeight: FontWeight.bold,
-                        height: 1.4,
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightPrimaryDark,
-                      ),
-                    ),
-                    if (chapter.summary.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
+          child: NotificationListener<ScrollEndNotification>(
+            onNotification: _onScrollEnd,
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              physics: const BouncingScrollPhysics(),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        chapter.title,
+                        textDirection: directionOfText(chapter.title),
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: _fontSize + 4,
+                          fontWeight: FontWeight.bold,
+                          height: 1.4,
                           color: isDark
-                              ? AppColors.darkSurface
-                              : AppColors.comsilk,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
+                              ? AppColors.darkTextPrimary
+                              : AppColors.lightPrimaryDark,
+                        ),
+                      ),
+                      if (chapter.summary.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
                             color: isDark
-                                ? AppColors.darkBorder
-                                : AppColors.lightBorder,
+                                ? AppColors.darkSurface
+                                : AppColors.comsilk,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isDark
+                                  ? AppColors.darkBorder
+                                  : AppColors.lightBorder,
+                            ),
+                          ),
+                          child: Text(
+                            chapter.summary,
+                            textDirection: directionOfText(chapter.summary),
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.5,
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.lightTextSecondary,
+                            ),
                           ),
                         ),
-                        child: Text(
-                          chapter.summary,
-                          textDirection: directionOfText(chapter.summary),
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.5,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
+                      ],
+                      const SizedBox(height: 20),
+                      // لغة الكتاب تحدد الاتجاه، لا لغة الواجهة.
+                      SelectableText(
+                        chapter.content,
+                        textDirection: directionOfText(chapter.content),
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: _fontSize,
+                          height: 1.85,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.lightTextPrimary,
                         ),
+                      ),
+                      const SizedBox(height: 32),
+                      // التنقل بين المباحث أو الأدعية أو الصفحات.
+                      Row(
+                        children: [
+                          if (_currentChapterIndex > 0)
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                icon: Icon(AppIcons.caretLeft, size: 18),
+                                label: Text(
+                                  widget.book.id ==
+                                              'heritage_sahifah_sajjadiyah' ||
+                                          widget.book.id == 'sahifah_sajjadiyah'
+                                      ? context.l10n.previousDua
+                                      : _paged
+                                      ? context.l10n.previousPage
+                                      : context.l10n.previousSection,
+                                ),
+                                onPressed: () =>
+                                    _changeChapter(_currentChapterIndex - 1),
+                              ),
+                            )
+                          else
+                            const Spacer(),
+                          const SizedBox(width: 12),
+                          if (_currentChapterIndex < totalChapters - 1)
+                            Expanded(
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: isDark
+                                      ? AppColors.darkAccentGold
+                                      : AppColors.oliveDark,
+                                ),
+                                icon: Icon(AppIcons.caretRight, size: 18),
+                                label: Text(
+                                  widget.book.id ==
+                                              'heritage_sahifah_sajjadiyah' ||
+                                          widget.book.id == 'sahifah_sajjadiyah'
+                                      ? context.l10n.nextDua
+                                      : _paged
+                                      ? context.l10n.nextPage
+                                      : context.l10n.nextSection,
+                                ),
+                                onPressed: () =>
+                                    _changeChapter(_currentChapterIndex + 1),
+                              ),
+                            )
+                          else
+                            const Spacer(),
+                        ],
                       ),
                     ],
-                    const SizedBox(height: 20),
-                    // لغة الكتاب تحدد الاتجاه، لا لغة الواجهة.
-                    SelectableText(
-                      chapter.content,
-                      textDirection: directionOfText(chapter.content),
-                      style: TextStyle(
-                        fontFamily: 'Amiri',
-                        fontSize: _fontSize,
-                        height: 1.85,
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    // التنقل بين المباحث أو الأدعية أو الصفحات.
-                    Row(
-                      children: [
-                        if (_currentChapterIndex > 0)
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              icon: Icon(AppIcons.caretLeft, size: 18),
-                              label: Text(
-                                widget.book.id ==
-                                            'heritage_sahifah_sajjadiyah' ||
-                                        widget.book.id == 'sahifah_sajjadiyah'
-                                    ? context.l10n.previousDua
-                                    : _paged
-                                    ? context.l10n.previousPage
-                                    : context.l10n.previousSection,
-                              ),
-                              onPressed: () =>
-                                  _changeChapter(_currentChapterIndex - 1),
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                        const SizedBox(width: 12),
-                        if (_currentChapterIndex < totalChapters - 1)
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: isDark
-                                    ? AppColors.darkAccentGold
-                                    : AppColors.oliveDark,
-                              ),
-                              icon: Icon(AppIcons.caretRight, size: 18),
-                              label: Text(
-                                widget.book.id ==
-                                            'heritage_sahifah_sajjadiyah' ||
-                                        widget.book.id == 'sahifah_sajjadiyah'
-                                    ? context.l10n.nextDua
-                                    : _paged
-                                    ? context.l10n.nextPage
-                                    : context.l10n.nextSection,
-                              ),
-                              onPressed: () =>
-                                  _changeChapter(_currentChapterIndex + 1),
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -449,22 +452,25 @@ extension _BookReaderViews on _BookReaderScreenState {
           ),
         ),
         Expanded(
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
-                child: SelectableText(
-                  content,
-                  textDirection: directionOfText(content),
-                  style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: _fontSize,
-                    height: 1.85,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary,
+          child: NotificationListener<ScrollEndNotification>(
+            onNotification: _onScrollEnd,
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: SelectableText(
+                    content,
+                    textDirection: directionOfText(content),
+                    style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: _fontSize,
+                      height: 1.85,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
+                    ),
                   ),
                 ),
               ),

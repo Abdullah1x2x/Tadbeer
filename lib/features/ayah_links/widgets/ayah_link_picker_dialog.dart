@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../app/localization.dart';
 import '../../../core/design_system/app_icons.dart';
 import '../../../core/theme/theme.dart';
-import '../../../data/models/user_settings_model.dart';
 import '../../../data/quran/quran_models.dart';
 import '../../../data/quran/quran_repository.dart';
 import '../../../data/storage/user_data_store.dart';
@@ -115,8 +114,7 @@ class _AyahLinkPickerDialogState extends State<AyahLinkPickerDialog> {
     final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surah = QuranRepository.instance.getSurah(_currentAyah.surahNumber);
-    final isMadinah = UserDataStore.instance.settings.mushafStyle ==
-        MushafStyle.madinah;
+    final isMadinah = UserDataStore.instance.settings.usesMadinahScript;
     final isRange = _toAyahNumber > _fromAyahNumber;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final gold = Theme.of(context).colorScheme.primary;

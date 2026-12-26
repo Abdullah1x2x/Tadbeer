@@ -8,7 +8,6 @@ import '../../../core/theme/theme.dart';
 import '../data/adhkar_reminders.dart';
 import '../data/adhkar_repository.dart';
 import '../../continue/last_activity.dart';
-import '../../../data/models/user_settings_model.dart';
 import '../../../data/quran/quran_repository.dart';
 import '../../../data/storage/user_data_store.dart';
 import '../../quran/qcf/qcf_ayah_text.dart';
@@ -579,7 +578,7 @@ class _AdhkarTextState extends State<_AdhkarText> {
   bool get _needsMadinahQcf =>
       widget.item.quran.isNotEmpty &&
       QuranRepository.instance.isLoaded &&
-      UserDataStore.instance.settings.mushafStyle == MushafStyle.madinah;
+      UserDataStore.instance.settings.usesMadinahScript;
 
   @override
   void initState() {

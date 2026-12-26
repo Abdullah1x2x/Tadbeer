@@ -39,7 +39,7 @@ The app helps you understand the Quran and act on it, not only read it. It is bu
 | Section | What it offers |
 | --- | --- |
 | **Mushaf** | 604 pages in the Madinah font (Digital Khatt) or text fonts, smooth paging, a radial ayah menu, verse highlights and bookmarks |
-| **Listening** | 7 reciters, a whole surah or one ayah, and downloads for offline listening |
+| **Listening** | 4 reciters, a whole surah or one ayah, and downloads for offline listening |
 | **Journey** | Khatma plans, day streaks, goals, a Mushaf map and a monthly report |
 | **Memorization** | Spaced review of the ayahs you memorize |
 | **Duas** | Duas from the Quran, the Sunnah and the Ahlulbayt, selected duas, and daily adhkar with counters |

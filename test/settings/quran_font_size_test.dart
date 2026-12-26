@@ -15,15 +15,16 @@ void main() {
 
   group('Quran Font Size & Family Model Tests', () {
     test(
-      'Default Quran font size is strictly 20.0 and family is ScheherazadeNew',
+      'Default Quran font size is strictly 20.0 and family is the Madinah font',
       () {
         const settings = UserSettings();
         expect(settings.quranFontSize, equals(20.0));
         expect(UserSettings.defaultQuranFontSize, equals(20.0));
         expect(
           settings.quranFontFamily,
-          equals(QuranFontFamilyOption.scheherazade),
+          equals(QuranFontFamilyOption.madinah),
         );
+        // Tanzil text, until the Madinah text is ready.
         expect(settings.quranFontFamilyName, equals('ScheherazadeNew'));
       },
     );
@@ -63,7 +64,7 @@ void main() {
       }
     });
 
-    test('Store font size is 20.0 and default family is ScheherazadeNew', () {
+    test('Store font size is 20.0 and Tanzil text is in ScheherazadeNew', () {
       expect(store.quranFontSize, equals(20.0));
       expect(store.settings.quranFontSize, equals(20.0));
       expect(store.quranFontFamily, equals('ScheherazadeNew'));
