@@ -350,6 +350,26 @@ class AudioSettingsSheet extends StatelessWidget {
                     ),
                 ],
               ),
+              heading(AppIcons.cloudArrowDown, l10n.whenNotDownloaded),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (mode, label) in [
+                    (ListenMode.ask, l10n.askEachTime),
+                    (ListenMode.download, l10n.downloadThenListen),
+                    (ListenMode.stream, l10n.listenOnline),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: audio.listenMode == mode,
+                      onSelected: (_) {
+                        HapticFeedback.selectionClick();
+                        audio.setListenMode(mode);
+                      },
+                    ),
+                ],
+              ),
               const SizedBox(height: 14),
               ListTile(
                 contentPadding: EdgeInsets.zero,

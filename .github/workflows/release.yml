@@ -138,7 +138,9 @@ jobs:
         run: |
           VER=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
           mkdir -p build/linux-dist/tadbeer
-          cp -a build/linux/x64/release/bundle/. build/linux-dist/tadbeer/
+          bundle=build/linux/x64/direct/release/bundle
+          if [ ! -d "$bundle" ]; then bundle=build/linux/x64/release/bundle; fi
+          cp -a "$bundle/." build/linux-dist/tadbeer/
           tar -czf "Tadbeer-$VER-linux-x64.tar.gz" -C build/linux-dist tadbeer
           echo "sha256=$(sha256sum "Tadbeer-$VER-linux-x64.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
@@ -184,7 +186,9 @@ jobs:
           $ver = (Select-String -Path pubspec.yaml -Pattern '^version: ([^+]+)').Matches[0].Groups[1].Value
           $zip = "Tadbeer-$ver-windows-x64.zip"
           New-Item -ItemType Directory -Force build/windows-dist/tadbeer | Out-Null
-          Copy-Item -Recurse build/windows/x64/runner/Release/* build/windows-dist/tadbeer/
+          $bundle = 'build/windows/x64/direct/runner/Release'
+          if (!(Test-Path $bundle)) { $bundle = 'build/windows/x64/runner/Release' }
+          Copy-Item -Recurse "$bundle/*" build/windows-dist/tadbeer/
           tar -a -cf $zip -C build/windows-dist tadbeer
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           "sha256=$hash" >> $env:GITHUB_OUTPUT

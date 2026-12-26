@@ -148,6 +148,17 @@ void main() {
     expect(find.byType(AyahActionSheet), findsOneWidget);
   });
 
+  /// Nothing is downloaded, so listening asks first.
+  Future<void> streamIt(WidgetTester tester) async {
+    expect(QuranAudio.instance.current, isNull);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('استماع من الإنترنت'));
+      await tester.pump(const Duration(milliseconds: 20));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('the last petal listens from the ayah', (tester) async {
     final engine = _SilentEngine();
     final previous = QuranAudio.instance;
@@ -168,6 +179,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();
+    await streamIt(tester);
     expect(QuranAudio.instance.current?.ayahNumber, 255);
     expect(engine.loaded, isTrue);
   });
@@ -189,6 +201,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.byType(AyahActionSheet), findsNothing);
+    await streamIt(tester);
     expect(QuranAudio.instance.current?.ayahNumber, 255);
     expect(engine.loaded, isTrue);
   });

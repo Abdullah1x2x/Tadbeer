@@ -670,6 +670,23 @@
   "downloadForOffline": "Download to listen offline",
   "downloadedLabel": "On your device",
   "downloadFailed": "Download failed, try again",
+  "ayahNotDownloaded": "This ayah is not downloaded",
+  "surahNotDownloaded": "{surah} is not fully downloaded",
+  "@surahNotDownloaded": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadThenListen": "Download, then listen",
+  "downloadSurahThenListen": "Download surah, then listen",
+  "listenOnline": "Listen online",
+  "downloadingRecitation": "Downloading…",
+  "rememberMyChoice": "Remember my choice",
+  "rememberMyChoiceHint": "You can change it in the recitation settings",
+  "whenNotDownloaded": "When a recitation is not downloaded",
+  "askEachTime": "Ask every time",
   "downloadSurah": "Download surah",
   "cancelDownload": "Stop download",
   "deleteDownload": "Delete download",

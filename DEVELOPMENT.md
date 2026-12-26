@@ -54,9 +54,9 @@ flutter run
 flutter build apk --release --split-per-abi
 # حزمة AAB، التي تعطي كل جهاز ما يحتاجه فقط
 flutter build appbundle --release
-# لينكس: الناتج في build/linux/x64/release/bundle/
+# لينكس: الناتج في build/linux/x64/direct/release/bundle/
 flutter build linux --release
-# ويندوز (على ويندوز فقط): الناتج في build/windows/x64/runner/Release/
+# ويندوز (على ويندوز فقط): الناتج في build/windows/x64/direct/runner/Release/
 flutter build windows --release
 ```
 

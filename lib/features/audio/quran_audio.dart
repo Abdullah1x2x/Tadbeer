@@ -186,6 +186,9 @@ class AudioQueue {
   }
 }
 
+/// ما يُفعل عند الاستماع إلى ما ليس على الجهاز.
+enum ListenMode { ask, download, stream }
+
 /// متحكم التلاوة المسموعة.
 class QuranAudio extends ChangeNotifier {
   QuranAudio._(this._makeEngine);
@@ -292,10 +295,17 @@ class QuranAudio extends ChangeNotifier {
   /// الشريط ويُحفظ.
   bool get continuous => !_single;
 
-  bool get _continuousSaved => _saved['continuous'] as bool? ?? true;
+  /// اختيار [continuous] المحفوظ، وعليه يسير [playFrom].
+  bool get continuousSaved => _saved['continuous'] as bool? ?? true;
 
   /// ثواني الوقفة بعد كل آية للتدبر.
   int get pauseSeconds => (_saved['pause'] as int? ?? 0).clamp(0, 30);
+
+  /// تنزيل ما ليس على الجهاز أو سماعه من الإنترنت، أو سؤال القارئ كل مرة.
+  ListenMode get listenMode =>
+      ListenMode.values.asNameMap()[_saved['listenMode']] ?? ListenMode.ask;
+
+  Future<void> setListenMode(ListenMode mode) => _save('listenMode', mode.name);
 
   Future<void> _save(String key, Object value) async {
     await UserDataStore.instance.saveFeatureState(_key, {
@@ -340,7 +350,7 @@ class QuranAudio extends ChangeNotifier {
 
   /// يبدأ التلاوة من [ayah]: حتى آخر السورة وما بعدها، أو [ayah] وحدها إن
   /// اختار القارئ آية واحدة.
-  Future<void> playFrom(Ayah ayah) => _start(ayah, single: !_continuousSaved);
+  Future<void> playFrom(Ayah ayah) => _start(ayah, single: !continuousSaved);
 
   /// يتلو [ayah] وحدها ثم يتوقف.
   Future<void> playAyah(Ayah ayah) => _start(ayah, single: true);

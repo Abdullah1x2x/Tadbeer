@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tadbeer/app/localization.dart';
+import 'package:tadbeer/core/design_system/app_icons.dart';
 import 'package:tadbeer/core/theme/theme.dart';
 import 'package:tadbeer/data/models/user_settings_model.dart';
 import 'package:tadbeer/data/quran/quran_repository.dart';
@@ -275,6 +276,27 @@ void main() {
       await act(tester, audio.stop);
       await tester.pump();
       expect(barOpacity(tester), 0);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the headphones offer the whole surah', (tester) async {
+      await choose(tester, MushafStyle.text);
+      await pump(tester, const QuranScreen(initialPage: 3));
+      final button = find.byIcon(AppIcons.headphones);
+      if (toolsOpacity(tester) == 0) {
+        await tester.tapAt(const Offset(206, 430));
+        await tester.pumpAndSettle();
+      }
+      await act(tester, () => tester.tap(button.first));
+      await tester.pumpAndSettle();
+      expect(find.text('تنزيل السورة ثم استماع'), findsOneWidget);
+      expect(audio.current, isNull);
+      await act(tester, () => tester.tap(find.text('استماع من الإنترنت')));
+      // The bar's loading ring never settles with this engine.
+      await tester.pump(const Duration(seconds: 1));
+      expect(audio.current?.id, repo.getPage(3).ayahs.first.id);
+      expect(audio.continuous, isTrue);
+      await act(tester, audio.stop);
       await tester.pumpWidget(const SizedBox());
     });
 

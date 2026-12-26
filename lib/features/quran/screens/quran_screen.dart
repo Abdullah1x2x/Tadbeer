@@ -15,6 +15,7 @@ import '../../../data/quran/quran_repository.dart';
 import '../widgets/ayah_rosette.dart';
 import '../widgets/text_scale_control.dart';
 import '../../audio/audio_bar.dart';
+import '../../audio/listen_choice.dart';
 import '../../audio/quran_audio.dart';
 import '../../focus/focus_mode_screen.dart';
 import '../../search/search_screen.dart';
@@ -417,7 +418,7 @@ class _QuranScreenState extends State<QuranScreen> {
     }
     final ayahs = _ayahsOfMushafPage(pageNumber);
     if (ayahs.isEmpty) return;
-    audio.playFrom(_activeSelectedAyah ?? ayahs.first);
+    listenTo(context, _activeSelectedAyah ?? ayahs.first, onward: true);
   }
 
   @override

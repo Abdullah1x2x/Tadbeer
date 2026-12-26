@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../data/quran/quran_models.dart';
 import '../../data/quran/quran_repository.dart';
 import 'reciters.dart';
 
@@ -99,6 +100,12 @@ class AudioDownloads extends ChangeNotifier {
     ];
   }
 
+  /// ما تحتاجه التلاوة من [ayah] إلى آخر سورتها؛ والبسملة إن بدأت من أولها.
+  static List<int> filesFrom(Ayah ayah) => [
+    for (final id in filesOf(ayah.surahNumber))
+      if (id >= ayah.id || (id == 1 && ayah.ayahNumber == 1)) id,
+  ];
+
   /// هل تُشغّل [surah] بصوت [reciter] كاملة دون إنترنت.
   bool isDownloaded(Reciter reciter, int surah) =>
       filesOf(surah).every((id) => has(reciter, id));
@@ -109,14 +116,22 @@ class AudioDownloads extends ChangeNotifier {
 
   final _activeClients = <(String, int), Set<HttpClient>>{};
 
-  /// ينزّل [surah] بصوت [reciter]، ويعيد true إن اكتملت.
-  Future<bool> downloadSurah(Reciter reciter, int surah) async {
+  Future<bool> downloadAyah(Reciter reciter, int id) =>
+      _download(reciter, -id);
+
+  void cancelAyah(Reciter reciter, int id) => cancel(reciter, -id);
+
+  Future<bool> downloadSurah(Reciter reciter, int surah) =>
+      _download(reciter, surah);
+
+  // المفتاح السالب يميّز تنزيل آية منفردة عن تنزيل السورة.
+  Future<bool> _download(Reciter reciter, int surah) async {
     await ready();
     final key = (reciter.id, surah);
     if (_progress.containsKey(key)) return false;
     failed.remove(key);
     _cancelled.remove(key);
-    final all = filesOf(surah);
+    final all = surah < 0 ? [-surah] : filesOf(surah);
     final missing = all.where((id) => !has(reciter, id)).toList();
     var done = all.length - missing.length;
     _progress[key] = done / all.length;
@@ -133,7 +148,7 @@ class AudioDownloads extends ChangeNotifier {
           for (final id in missing.skip(i).take(4))
             () async {
               final file = _file(reciter, id);
-              final part = File('${file.path}.part');
+              final part = File('${file.path}.$surah.part');
               HttpClient? client;
               try {
                 if (useDefaultHttp) {

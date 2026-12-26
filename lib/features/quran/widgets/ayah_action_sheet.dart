@@ -13,6 +13,7 @@ import '../../../data/quran/quran_repository.dart';
 import '../qcf/qcf_ayah_text.dart';
 import '../qcf/qcf_layout.dart';
 import '../../ayah_links/widgets/ayah_link_picker_dialog.dart';
+import '../../audio/listen_choice.dart';
 import '../../audio/quran_audio.dart';
 import '../../memorization/memorization_model.dart';
 import '../../share/ayah_share_sheet.dart';
@@ -589,8 +590,9 @@ class _AyahActionSheetState extends State<AyahActionSheet> {
                             ? Theme.of(context).colorScheme.primary
                             : null,
                         onTap: () {
-                          Navigator.of(context).pop();
-                          QuranAudio.instance.playAyah(widget.ayah);
+                          // سياق الورقة يزول بإغلاقها، وسياق الملّاح يبقى.
+                          final navigator = Navigator.of(context)..pop();
+                          listenTo(navigator.context, widget.ayah);
                         },
                       ),
                     ],

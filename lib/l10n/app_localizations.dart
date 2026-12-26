@@ -3774,6 +3774,66 @@ abstract class AppLocalizations {
   /// **'تعذّر التنزيل، حاول مرة أخرى'**
   String get downloadFailed;
 
+  /// No description provided for @ayahNotDownloaded.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الآية غير منزّلة'**
+  String get ayahNotDownloaded;
+
+  /// No description provided for @surahNotDownloaded.
+  ///
+  /// In ar, this message translates to:
+  /// **'{surah} غير منزّلة كاملة'**
+  String surahNotDownloaded(String surah);
+
+  /// No description provided for @downloadThenListen.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنزيل ثم استماع'**
+  String get downloadThenListen;
+
+  /// No description provided for @downloadSurahThenListen.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنزيل السورة ثم استماع'**
+  String get downloadSurahThenListen;
+
+  /// No description provided for @listenOnline.
+  ///
+  /// In ar, this message translates to:
+  /// **'استماع من الإنترنت'**
+  String get listenOnline;
+
+  /// No description provided for @downloadingRecitation.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ التنزيل…'**
+  String get downloadingRecitation;
+
+  /// No description provided for @rememberMyChoice.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكّر اختياري'**
+  String get rememberMyChoice;
+
+  /// No description provided for @rememberMyChoiceHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك تغييره من إعدادات التلاوة'**
+  String get rememberMyChoiceHint;
+
+  /// No description provided for @whenNotDownloaded.
+  ///
+  /// In ar, this message translates to:
+  /// **'عند الاستماع إلى ما لم يُنزّل'**
+  String get whenNotDownloaded;
+
+  /// No description provided for @askEachTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسألني كل مرة'**
+  String get askEachTime;
+
   /// No description provided for @downloadSurah.
   ///
   /// In ar, this message translates to:

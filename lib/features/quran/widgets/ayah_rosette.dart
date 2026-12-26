@@ -14,6 +14,7 @@ import '../../../data/storage/user_data_store.dart';
 import '../../ayah_links/widgets/ayah_link_picker_dialog.dart';
 import '../../memorization/memorization_model.dart';
 import '../../share/ayah_share_sheet.dart';
+import '../../audio/listen_choice.dart';
 import '../../audio/quran_audio.dart';
 import '../../tadbeer/tadbeer_pause_sheet.dart';
 import '../../../data/quran/quran_models.dart';
@@ -307,7 +308,7 @@ class _RosetteState extends State<_Rosette>
         icon: AppIcons.headphones,
         label: l10n.listen,
         active: QuranAudio.instance.current?.id == _ayah.id,
-        run: () => QuranAudio.instance.playAyah(_ayah),
+        run: () => listenTo(host, _ayah),
       ),
     ];
   }
