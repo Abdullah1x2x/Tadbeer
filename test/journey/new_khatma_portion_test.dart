@@ -33,17 +33,19 @@ void main() {
     expect(journey.portionPagesOn(tomorrow), 2);
   });
 
-  test('moving the khatma with the reading position fills the portion', () {
+  test('explicitly correcting the plan updates the portion', () {
     var journey = const ReadingJourney().startPlan(30, morning);
-    // Pages turned too fast to count, then the reader stays on page 6.
+
     journey = journey.moveKhatmaTo(6, morning);
     expect(journey.plan!.advanced, 5);
     expect(journey.portionPagesOn(morning), 5);
   });
 
-  test('re-reading earlier pages does not fill the portion', () {
+  test('regular browsing does not fill the portion', () {
     var journey = const ReadingJourney().startPlan(30, morning);
-    journey = readPages(journey, [100, 101, 102], morning);
+    for (final p in [100, 101, 102]) {
+      journey = journey.recordPage(p, morning, khatma: false);
+    }
     expect(journey.pagesOn(morning), 3);
     expect(journey.portionPagesOn(morning), 0);
   });
@@ -57,5 +59,51 @@ void main() {
     final old = journey.toJson();
     (old['plan'] as Map).remove('day');
     expect(ReadingJourney.fromJson(old).portionPagesOn(evening), 0);
+  });
+
+  test(
+    'missed days, weights and today’s stable goal survive serialization',
+    () {
+      final plan = const ReadingJourney().startPlan(30, morning);
+      final later = morning.add(const Duration(days: 3));
+      expect(plan.plan!.target(later), 21);
+      final adjusted = plan.configure(
+        catchUp: true,
+        weights: [2, 0, 1, 1, 1],
+        alerts: true,
+      );
+      final saved = ReadingJourney.fromJson(
+        adjusted.recordPage(1, later).toJson(),
+      ).plan!;
+      expect(saved.target(later), 23);
+      expect(saved.portions(later)[1], 0);
+      expect(saved.portions(later).reduce((a, b) => a + b), 23);
+      expect(saved.prayerAlerts, isTrue);
+      expect(
+        saved.portions(later).first,
+        greaterThan(saved.portions(later).last),
+      );
+    },
+  );
+
+  test('gaps and repeated pages never finish a plan early; history survives a reset of the plan', () {
+    var j = const ReadingJourney().startPlan(2, morning, startPage: 602);
+    j = j
+        .recordPage(604, morning, elapsed: 15)
+        .recordPage(604, morning, elapsed: 15);
+    expect(j.plan!.advanced, 1);
+    expect(j.plan!.currentPage, 602);
+    j = ReadingJourney.fromJson(j.toJson())
+        .recordPage(602, morning, elapsed: 40);
+    expect(j.plan!.currentPage, 603);
+    j = j.recordPage(603, tomorrow, elapsed: 30);
+    expect(j.plan, isNull);
+    expect(j.completedKhatmas, 1);
+    final log = ReadingJourney.fromJson(
+      j.startPlan(30, tomorrow).cancelPlan().toJson(),
+    ).history.single;
+    expect(log['days'], 2);
+    expect(log['seconds'], 85);
+    expect(log['pages'], 3);
   });
 }

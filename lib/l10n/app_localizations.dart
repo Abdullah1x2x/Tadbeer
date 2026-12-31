@@ -98,6 +98,144 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @khatmaMode.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة'**
+  String get khatmaMode;
+
+  /// No description provided for @returnToMushaf.
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة للمصحف'**
+  String get returnToMushaf;
+
+  /// No description provided for @exitKhatma.
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة للمصحف العادي'**
+  String get exitKhatma;
+
+  /// No description provided for @planOptions.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات الختمة'**
+  String get planOptions;
+
+  /// No description provided for @planCatchUp.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعويض الأيام الفائتة'**
+  String get planCatchUp;
+
+  /// No description provided for @planDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'وزّع المتبقي على الأيام حتى الموعد المحدد'**
+  String get planDate;
+
+  /// No description provided for @planExtend.
+  ///
+  /// In ar, this message translates to:
+  /// **'حافظ على الورد اليومي ومدّد المدة عند الحاجة'**
+  String get planExtend;
+
+  /// No description provided for @planSplit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقسيم الورد على الصلوات'**
+  String get planSplit;
+
+  /// No description provided for @planWeights.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدّل الحصص لتوزيع الصفحات تلقائيًا. الصفر يستثني الصلاة.'**
+  String get planWeights;
+
+  /// No description provided for @planAlerts.
+  ///
+  /// In ar, this message translates to:
+  /// **'ذكّرني بعد كل صلاة بعشر دقائق'**
+  String get planAlerts;
+
+  /// No description provided for @planCity.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدّد المدينة في مواقيت الصلاة أولًا'**
+  String get planCity;
+
+  /// No description provided for @planMap.
+  ///
+  /// In ar, this message translates to:
+  /// **'خريطة الختمة'**
+  String get planMap;
+
+  /// No description provided for @planUnread.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصفحات المتبقية'**
+  String get planUnread;
+
+  /// No description provided for @planHistory.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجل الختمات'**
+  String get planHistory;
+
+  /// No description provided for @planAverage.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط الصفحات في يوم قراءة'**
+  String get planAverage;
+
+  /// No description provided for @planTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت القراءة المسجّل'**
+  String get planTime;
+
+  /// No description provided for @planGeneral.
+  ///
+  /// In ar, this message translates to:
+  /// **'إحصائيات القراءة العامة'**
+  String get planGeneral;
+
+  /// No description provided for @planManual.
+  ///
+  /// In ar, this message translates to:
+  /// **'ستُحتسب الصفحات السابقة للصفحة المختارة ويُلغى إنجاز ما بعدها في هذه الختمة فقط.'**
+  String get planManual;
+
+  /// No description provided for @planFirstGap.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول صفحة لم تُقرأ'**
+  String get planFirstGap;
+
+  /// No description provided for @planMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'خارج نطاق الختمة'**
+  String get planMissing;
+
+  /// No description provided for @planComplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكتمل'**
+  String get planComplete;
+
+  /// No description provided for @planPartial.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد القراءة'**
+  String get planPartial;
+
+  /// No description provided for @planNew.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يبدأ'**
+  String get planNew;
+
   /// No description provided for @appName.
   ///
   /// In ar, this message translates to:
@@ -4983,7 +5121,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideJourneyBody.
   ///
   /// In ar, this message translates to:
-  /// **'ضع خطة ختمة يتابعها موضع قراءتك تلقائياً، وراقب سلسلة أيامك وخريطة ما قرأت من المصحف.'**
+  /// **'ابدأ الختمة واستكملها من رحلتي. يُحفظ مكانها مستقلًا عن التصفح، ويعيدك البحث إلى المصحف العادي. اضبط الورد وتوزيعه من إعدادات الختمة.'**
   String get guideJourneyBody;
 
   /// No description provided for @guideRemindersTitle.

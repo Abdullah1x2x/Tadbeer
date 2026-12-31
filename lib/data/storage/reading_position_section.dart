@@ -26,7 +26,5 @@ mixin _ReadingPositionSection on _StoreState {
       updatedAt: DateTime.now(),
     );
     await setReadingPosition(position);
-    // الختمة تتبع موضع القارئ.
-    await followReadingPosition(page);
   }
 }

@@ -95,7 +95,4 @@ abstract class _StoreState extends ChangeNotifier {
 
   /// يسجّل يوم نشاط في السلسلة (قسم رحلة القراءة).
   Future<void> markActiveDay({DateTime? now});
-
-  /// ينقل الختمة إلى موضع القراءة الجديد (قسم رحلة القراءة).
-  Future<void> followReadingPosition(int page);
 }

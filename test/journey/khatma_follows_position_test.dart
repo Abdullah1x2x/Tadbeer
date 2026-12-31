@@ -24,21 +24,21 @@ void main() {
     ayahNumber: QuranRepository.instance.getPage(page).ayahs.first.ayahNumber,
   );
 
-  test('the khatma is where the reader is', () async {
+  test('ordinary navigation never moves the khatma', () async {
     final store = UserDataStore.instance;
     await store.startKhatma(30);
     expect(store.journey.plan!.currentPage, 1);
 
     await moveTo(300);
-    expect(store.journey.plan!.currentPage, 300);
-    // Progress by position, like a bookmark: everything before it is done.
-    expect(store.journey.plan!.advanced, 299);
+    expect(store.journey.plan!.currentPage, 1);
+    await store.recordPageRead(1);
+    expect(store.journey.plan!.advanced, 0);
   });
 
   test('reading on page by page advances it one page at a time', () async {
     final store = UserDataStore.instance;
     await store.startKhatma(30);
-    await store.recordPageRead(1);
+    await store.recordPageRead(1, khatma: true);
     await moveTo(2);
     expect(store.journey.plan!.currentPage, 2);
     expect(store.journey.plan!.advanced, 1);
@@ -47,9 +47,9 @@ void main() {
   test('reading the last page completes the khatma', () async {
     final store = UserDataStore.instance;
     await store.startKhatma(30);
-    await moveTo(604);
+    await store.moveKhatmaTo(604);
     expect(store.journey.plan!.advanced, 603);
-    await store.recordPageRead(604);
+    await store.recordPageRead(604, khatma: true);
     expect(store.journey.plan, isNull);
     expect(store.journey.completedKhatmas, 1);
   });
@@ -57,16 +57,17 @@ void main() {
   test('saving the page just read keeps the khatma ahead of it', () async {
     final store = UserDataStore.instance;
     await store.startKhatma(30);
-    await store.recordPageRead(1);
+    await store.recordPageRead(1, khatma: true);
     await moveTo(1);
     expect(store.journey.plan!.currentPage, 2);
     expect(store.journey.plan!.advanced, 1);
   });
 
-  test('starting a khatma from a page brings the reader there', () async {
+  test('starting a khatma from a page keeps the regular position', () async {
     final store = UserDataStore.instance;
     await store.startKhatma(30, startPage: 100);
-    expect(store.readingPosition.page, 100);
+    expect(store.readingPosition.page, 1);
+    expect(store.khatmaPage, 100);
     expect(store.journey.plan!.advanced, 0);
   });
 }

@@ -1,4 +1,8 @@
 import 'dart:async';
+
+import '../../data/quran/quran_repository.dart';
+import '../prayer/prayer_schedule.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -21,6 +25,8 @@ import '../../core/design_system/ornaments.dart';
 import 'portion_reminder.dart';
 import 'streak_reminder.dart';
 import '../onboarding/tour/section_guide.dart';
+
+part 'khatma_tools.dart';
 
 /// «رحلتي مع القرآن»: خطة الختمة، وورد اليوم، والإحصاءات.
 class JourneyScreen extends StatelessWidget {
@@ -67,8 +73,14 @@ class JourneyScreen extends StatelessWidget {
                     _KhatmaProgressCard(plan: plan, now: now),
                     const SizedBox(height: 12),
                     _TodayPortionCard(plan: plan, journey: journey, now: now),
+                    _PlanTools(plan: plan, now: now),
                   ],
                   const SizedBox(height: 12),
+                  if (journey.history.isNotEmpty) _History(journey: journey),
+                  Text(
+                    l10n.planGeneral,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   WeeklyGoalsCard(now: now),
                   const SizedBox(height: 12),
                   _StatsRow(journey: journey, now: now),
@@ -304,7 +316,29 @@ class _KhatmaProgressCard extends StatelessWidget {
       context: context,
       builder: (ctx) => _MoveKhatmaDialog(initialPage: plan.currentPage),
     );
-    if (page != null && page >= 1 && page <= mushafPageCount) {
+    if (page != null &&
+        page >= 1 &&
+        page <= mushafPageCount &&
+        context.mounted) {
+      final l = context.l10n;
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(l.pageNumber(page)),
+          content: Text(l.planManual),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(l.save),
+            ),
+          ],
+        ),
+      );
+      if (accepted != true) return;
       await UserDataStore.instance.moveKhatmaTo(page);
     }
   }
@@ -383,12 +417,8 @@ class _KhatmaProgressCard extends StatelessWidget {
                             color: AppColors.textPrimary(context),
                           ),
                         ),
-                        // آخر صفحة أتمها، فتتفق مع عدد ورد اليوم؛ وزر "أكمل"
-                        // تحتها على الصفحة التالية لها.
                         Text(
-                          plan.advanced == 0
-                              ? l10n.startsAtPage(plan.currentPage)
-                              : l10n.reachedPage(plan.currentPage - 1),
+                          l10n.pagesOfTarget(plan.advanced, plan.totalPages),
                           style: TextStyle(
                             color: AppColors.textSecondary(context),
                           ),
@@ -498,7 +528,12 @@ class _TodayPortionCard extends StatelessWidget {
     final l10n = context.l10n;
     final gold = AppColors.accentGold(context);
     final today = journey.portionPagesOn(now);
-    final target = plan.pagesPerDay;
+    final target = plan.target(now);
+    final page = UserDataStore.instance.khatmaPage;
+    final repo = QuranRepository.instance;
+    final name = repo.isLoaded
+        ? repo.getSurah(repo.getPage(page).ayahs.first.surahNumber).name
+        : '';
     final done = today >= target;
 
     return Card(
@@ -540,21 +575,21 @@ class _TodayPortionCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            Text(
+              l10n.readingPosition(name, l10n.digits(page)),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
             FilledButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => QuranScreen(initialPage: plan.currentPage),
-                ),
-              ),
+              onPressed: () => QuranScreen.openKhatma(Navigator.of(context)),
               icon: const Icon(AppIcons.bookOpenFill),
               label: Text(
                 done
                     ? l10n.keepReading
                     // لم يُقرأ شيء بعد: لا شيء يُكمل.
-                    : plan.advanced == 0
+                    : plan.advanced == 0 && page == plan.startPage
                     ? l10n.khatmaStartNow
-                    : l10n.continueFromPage(plan.currentPage),
+                    : l10n.continueFromPage(page),
               ),
             ),
           ],

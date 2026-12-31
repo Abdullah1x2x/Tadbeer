@@ -146,6 +146,8 @@ class QuranPageView extends StatefulWidget {
   final ValueChanged<Ayah>? onAyahHighlightClear;
   final bool showHeader;
   final bool showFooter;
+  final double initialOffset;
+  final ValueChanged<double>? onOffset;
 
   /// حجم النص المتدفق لصفحة بعرض [width]: نحو 21 كلمة متوسطة في السطر على
   /// الهاتف، ويكبر مع الشاشات الأعرض حتى حجم قراءة مريح. ومقياس النص في النظام
@@ -154,6 +156,8 @@ class QuranPageView extends StatefulWidget {
       width.isFinite ? (width / 21).clamp(16.0, 28.0) : 20.0;
 
   const QuranPageView({
+    this.initialOffset = 0,
+    this.onOffset,
     super.key,
     this.page,
     this.pageNumber,
@@ -178,7 +182,22 @@ class _QuranPageViewState extends State<QuranPageView> {
   final Map<int, AyahGestureRecognizer> _recognizers = {};
 
   /// تمرير محتوى الصفحة رأسياً داخل الإطار.
-  final ScrollController _scrollController = ScrollController();
+  late final ScrollController _scrollController = ScrollController(
+    initialScrollOffset: widget.initialOffset,
+  );
+  Timer? _offsetTimer;
+  void _reportScroll() {
+    if (widget.onOffset == null || !_scrollController.hasClients) return;
+    final offset = _scrollController.offset.clamp(
+      0.0,
+      _scrollController.position.maxScrollExtent,
+    );
+    _offsetTimer?.cancel();
+    _offsetTimer = Timer(
+      const Duration(milliseconds: 150),
+      () => widget.onOffset?.call(offset),
+    );
+  }
 
   /// هل يظهر التدرج السفلي، لوجود نص تحت الشاشة.
   final ValueNotifier<bool> _showBottomGradient = ValueNotifier<bool>(false);
@@ -278,12 +297,13 @@ class _QuranPageViewState extends State<QuranPageView> {
     super.initState();
     _signature = _contentSignature();
     UserDataStore.instance.addListener(_onStoreChanged);
+    _scrollController.addListener(_reportScroll);
     _scrollController.addListener(_updateScrollIndicators);
     _loadMadinahText();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _updateScrollIndicators();
-      _revealSelectedAyah();
+      if (widget.initialOffset == 0) _revealSelectedAyah();
     });
   }
 
@@ -301,14 +321,15 @@ class _QuranPageViewState extends State<QuranPageView> {
     }
     // التلاوة وحدها تحرّك الصفحة؛ لا الآية التي يلمسها القارئ.
     final selected = widget.selectedAyah?.id;
-    final recited =
+    final reveal =
         selected != null &&
         selected != oldWidget.selectedAyah?.id &&
-        selected == QuranAudio.instance.current?.id;
+        (selected == QuranAudio.instance.current?.id ||
+            widget.initialOffset == 0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _updateScrollIndicators();
-      if (recited) _revealSelectedAyah();
+      if (reveal) _revealSelectedAyah();
     });
   }
 
@@ -316,6 +337,7 @@ class _QuranPageViewState extends State<QuranPageView> {
   void dispose() {
     UserDataStore.instance.removeListener(_onStoreChanged);
     _scrollController.removeListener(_updateScrollIndicators);
+    _offsetTimer?.cancel();
     _scrollController.dispose();
     _showBottomGradient.dispose();
     _showScrollHint.dispose();

@@ -12,7 +12,6 @@ import '../models/highlight_model.dart';
 import '../models/reading_journey.dart';
 import '../models/note_model.dart';
 import '../quran/quran_models.dart';
-import '../quran/quran_repository.dart';
 import '../models/tadbeer_model.dart';
 import '../models/reminder_model.dart';
 
@@ -300,6 +299,12 @@ class UserDataStore extends _StoreState
         ..addAll(newFeatureState);
       if (tasbeeh != null) _featureState.putIfAbsent('tasbeeh', () => tasbeeh);
     }
+    // موضع الختمة على الجهاز لا يخص ختمة مستعادة من نسخة لا تحمل موضعها.
+    final savedFeatures = data['featureState'];
+    if (newJourney != null &&
+        (savedFeatures is! Map || savedFeatures['khatma_reader'] == null)) {
+      _featureState.remove('khatma_reader');
+    }
 
     if (newNotes != null) {
       _notes
@@ -450,7 +455,9 @@ class UserDataStore extends _StoreState
         // نسخة، فلا تتغير اللقطة إن تغيّرت الحالة الحية.
         'featureState': {
           for (final e in _featureState.entries)
-            e.key: Map<String, dynamic>.from(e.value),
+            e.key: Map<String, dynamic>.from(e.value)
+              // الشاشة المفتوحة حالة الجهاز، فلا تُفتح الختمة بعد الاستعادة.
+              ..remove('active'),
         },
       },
       if (notes) 'notes': _notes.map((n) => n.toJson()).toList(),

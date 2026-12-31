@@ -50,9 +50,9 @@ class WidgetLinks {
 
     switch (uri.host) {
       case 'khatma':
-        MainShell.showFromOutside(ShellTab.quran);
+        final nav = MainShell.showFromOutside(ShellTab.quran);
+        if (nav != null) QuranScreen.openKhatma(nav);
       case 'ayah' when ayah != null:
-        // تُعرض وحدها، فلا يتغيّر موضع القراءة بمجرد رؤيتها.
         MainShell.showFromOutside(ShellTab.home)?.push(
           MaterialPageRoute(
             builder: (_) => QuranScreen(

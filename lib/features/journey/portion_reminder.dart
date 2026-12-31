@@ -5,6 +5,12 @@
 /// اليوم أو الخطة.
 library;
 
+import 'dart:async';
+
+import 'package:timezone/timezone.dart' as tz;
+
+import '../prayer/prayer_schedule.dart';
+
 import 'dart:math' as math;
 
 import '../../data/models/reminder_model.dart';
@@ -59,8 +65,8 @@ List<PortionNotice> portionNotices(
     final at = DateTime(now.year, now.month, now.day + d, hour, minute);
     if (!at.isAfter(now)) continue;
     final target = d == 0
-        ? math.max(0, plan.pagesPerDay - journey.portionPagesOn(now))
-        : plan.pagesPerDay;
+        ? math.max(0, plan.target(now) - journey.portionPagesOn(now))
+        : plan.target(now);
     final pages = math.min(target, remaining);
     if (pages <= 0) continue;
     remaining -= pages;
@@ -69,10 +75,47 @@ List<PortionNotice> portionNotices(
   return notices;
 }
 
+List<(PrayerSlot, tz.TZDateTime, int)> prayerPortions(
+  ReadingJourney journey,
+  PrayerPreferences? settings,
+  DateTime now, {
+  required int days,
+}) {
+  final plan = journey.plan;
+  if (settings == null || plan == null || !plan.prayerAlerts) return [];
+  final result = <(PrayerSlot, tz.TZDateTime, int)>[];
+  final delay = const Duration(minutes: 10);
+  final times = PrayerSchedule.upcomingNotifications(
+    settings.copyWith(notificationsEnabled: true),
+    now.subtract(delay),
+    days: days,
+  );
+  final slots = PrayerSlot.prayers.toList();
+  var remaining = plan.totalPages - plan.advanced;
+  for (final (slot, time) in times) {
+    final at = time.add(delay);
+    final local = at.toLocal();
+    final parts = plan.portions(local);
+    if (parts.isEmpty || remaining <= 0) break;
+    final i = slots.indexOf(slot);
+    final prior = parts.take(i).fold<int>(0, (a, b) => a + b);
+    final pages = math.min(
+      remaining,
+      parts[i] - (plan.advancedOn(local) - prior).clamp(0, parts[i]),
+    );
+    if (pages > 0) {
+      result.add((slot, at, pages));
+      remaining -= pages;
+    }
+  }
+  return result;
+}
+
 /// يُبقي إشعارات الورد متوافقة مع رحلة القراءة.
 class PortionReminderSync {
   PortionReminderSync._();
 
+  static String? _prayerKey;
   static String? _lastKey;
   static Future<void>? _syncing;
   static bool _resyncNeeded = false;
@@ -85,6 +128,14 @@ class PortionReminderSync {
 
   static void _onChange() {
     final store = UserDataStore.instance;
+    final plan = store.journey.plan;
+    final keyPrayer = plan != null && plan.prayerAlerts
+        ? '${plan.toJson()} ${dayKey(DateTime.now())}'
+        : null;
+    if (_prayerKey != keyPrayer) {
+      _prayerKey = keyPrayer;
+      unawaited(LocalReminderService.instance.syncPrayerNotifications());
+    }
     final reminders = store.reminders
         .where(
           (r) =>

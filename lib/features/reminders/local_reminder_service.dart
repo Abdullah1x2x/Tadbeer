@@ -726,7 +726,7 @@ class LocalReminderService implements ReminderScheduler {
     final plan = journey.plan;
     if (plan != null &&
         !plan.isComplete &&
-        journey.portionPagesOn(DateTime.now()) < plan.pagesPerDay) {
+        journey.portionPagesOn(DateTime.now()) < plan.target(DateTime.now())) {
       await store.completeTodayPortion();
     } else {
       await store.markActiveDay();
@@ -801,8 +801,45 @@ class LocalReminderService implements ReminderScheduler {
         final isApple =
             defaultTargetPlatform == TargetPlatform.iOS ||
             defaultTargetPlatform == TargetPlatform.macOS;
-        final budget =
-            (isApple ? 60 : 450) - (pending.length - existing.length);
+        final oldPortions = {
+          for (final request in pending)
+            if (request.id >= 120000000 && request.id < 120000150)
+              request.id: request,
+        };
+        final available =
+            (isApple ? 60 : 450) -
+            (pending.length - existing.length - oldPortions.length);
+        final portions = prayerPortions(
+          UserDataStore.instance.journey,
+          settings,
+          DateTime.now(),
+          days: isApple ? 7 : 28,
+        );
+        final requestedPortions = portions
+            .take((available.clamp(0, 450) ~/ 2))
+            .toList();
+        for (final id in oldPortions.keys) {
+          if (id >= 120000000 + requestedPortions.length) {
+            await _notificationsPlugin.cancel(id: id);
+          }
+        }
+        for (final (i, notice) in requestedPortions.indexed) {
+          final (slot, at, pages) = notice;
+          final id = 120000000 + i;
+          final title =
+              '${slot.label(_strings)} · ${_strings.portionReminderTitle(pages)}';
+          final body = _strings.portionLeftBody;
+          await _zonedScheduleSafe(
+            id: id,
+            title: title,
+            body: body,
+            scheduledDate: at,
+            details: _buildNotificationDetails(ReminderAlertType.notification),
+            preferredMode: mode,
+            payload: 'khatma_resume',
+          );
+        }
+        final budget = available - requestedPortions.length;
         final notices = settings == null || budget <= 0
             ? const <(PrayerSlot, tz.TZDateTime)>[]
             : PrayerSchedule.upcomingNotifications(
@@ -1286,7 +1323,7 @@ class LocalReminderService implements ReminderScheduler {
         scheduledDate: tz.TZDateTime.from(notices[i].at, tz.local),
         details: details,
         preferredMode: scheduleMode,
-        payload: 'quran_resume',
+        payload: 'khatma_resume',
       );
     }
   }

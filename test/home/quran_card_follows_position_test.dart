@@ -93,12 +93,12 @@ void main() {
     expect(find.text('ابدأ الآن'), findsNothing);
   });
 
-  test('a khatma not begun offers to start; one under way resumes', () async {
+  test('starting a plan does not reset the regular reading label', () async {
     final store = UserDataStore.instance;
     await store.recordPageRead(1);
     expect(store.readingNotStarted, isFalse);
     await store.startKhatma(30, startPage: 50);
-    expect(store.readingNotStarted, isTrue);
+    expect(store.readingNotStarted, isFalse);
     await store.recordPageRead(50);
     expect(store.readingNotStarted, isFalse);
   });

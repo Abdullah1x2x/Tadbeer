@@ -51,7 +51,7 @@ void main() {
     final store = UserDataStore.instance;
     await store.startKhatma(30);
     final now = DateTime.now();
-    await store.recordPageRead(1, now: now);
+    await store.recordPageRead(1, khatma: true, now: now);
     final data = HomeWidgetSync.payload(store, now);
     expect(data['has_khatma'], isTrue);
     expect(data['portion'], 21);

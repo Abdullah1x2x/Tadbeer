@@ -175,8 +175,8 @@ void main() {
       await QuranRepository.instance.init();
 
       await store.startKhatma(30);
-      await store.recordPageRead(1);
-      await store.recordPageRead(2);
+      await store.recordPageRead(1, khatma: true);
+      await store.recordPageRead(2, khatma: true);
       final backup = store.exportSnapshot();
       expect(backup['readingJourney'], isA<Map>());
 
@@ -189,6 +189,30 @@ void main() {
       expect(store.journey.plan, isNull);
       await store.replaceAllUserData(backup);
       expect(store.journey.plan?.currentPage, 3);
+    });
+
+    test('a restored khatma never keeps the place of the local one', () async {
+      final store = UserDataStore.instance;
+      final dbPath = '${tempDir.path}/user.db';
+      await store.init(File('${tempDir.path}/data.json'), dbPath);
+      await QuranRepository.instance.init();
+      await store.startKhatma(30, startPage: 200);
+      await store.saveReader(true, {'page': 205, 'active': true});
+      final backup = store.exportSnapshot();
+      final older = store.exportSnapshot();
+      (older['featureState'] as Map).remove('khatma_reader');
+      (older['featureSections'] as List?)?.remove('khatma_reader');
+
+      await store.startKhatma(30);
+      await store.saveReader(true, {'page': 9});
+      await store.replaceAllUserData(backup);
+      expect(store.khatmaPage, 205);
+      // Restoring must not reopen the reader at the next start.
+      expect(store.featureState('khatma_reader')['active'], isNull);
+
+      await store.saveReader(true, {'page': 9});
+      await store.replaceAllUserData(older);
+      expect(store.khatmaPage, 200);
     });
   });
 }

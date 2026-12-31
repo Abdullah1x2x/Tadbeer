@@ -88,12 +88,12 @@ class HomeWidgetSync {
       'khatma_progress': plan == null ? 0 : (plan.progress * 100).round(),
       // يحسب الودجت صفحات اليوم المتبقية من هذه القيم، فتبقى صحيحة بعد منتصف
       // الليل.
-      'portion': plan?.pagesPerDay ?? 0,
+      'portion': plan?.target(now) ?? 0,
       'read_day': dayKey(now),
       'read_today': journey.portionPagesOn(now),
       'portion_template': strings.widgetPortionLeftTemplate,
       'portion_done': strings.widgetPortionDone,
-      'khatma_page': plan == null ? '' : strings.pageNumber(plan.currentPage),
+      'khatma_page': plan == null ? '' : strings.pageNumber(store.khatmaPage),
       'reflect_label': strings.reflectOnIt,
       'read_label': store.readingNotStarted
           ? strings.khatmaStartNow

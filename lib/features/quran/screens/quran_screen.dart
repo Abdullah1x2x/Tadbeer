@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/localization.dart';
+import '../../../app/main_shell.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/motion/app_motion.dart';
@@ -31,6 +32,7 @@ part 'quran_screen_dialogs.dart';
 
 /// شاشة المصحف (٦٠٤ صفحات) بأدوات التدبر والبحث والتنقل والتلاوة.
 class QuranScreen extends StatefulWidget {
+  final bool khatma;
   final int? initialPage;
   final int? targetSurahNumber;
   final int? targetAyahNumber;
@@ -41,11 +43,21 @@ class QuranScreen extends StatefulWidget {
 
   const QuranScreen({
     super.key,
+    this.khatma = false,
     this.initialPage,
     this.targetSurahNumber,
     this.targetAyahNumber,
     this.controlsVisible,
   });
+
+  static Future<void> openKhatma(NavigatorState navigator) async {
+    final store = UserDataStore.instance;
+    if (store.journey.plan == null) return;
+    await navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const QuranScreen(khatma: true)),
+    );
+    await store.saveReader(true, {'active': false});
+  }
 
   @override
   State<QuranScreen> createState() => _QuranScreenState();
@@ -59,7 +71,182 @@ class QuranScreen extends StatefulWidget {
       size.width >= size.height * 1.2;
 }
 
-class _QuranScreenState extends State<QuranScreen> {
+class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
+  late bool _khatma;
+  bool _foreground = true;
+  bool _drawer = false;
+  bool get _visible => _foreground && _tickerEnabled && !_drawer;
+  double _initialOffset = 0;
+  int _restorePage = 0;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _pageShownAt = DateTime.now();
+    _startAutoCount();
+  }
+
+  void _leaveKhatma({bool restore = false}) {
+    if (!_khatma) return;
+    final store = UserDataStore.instance;
+    unawaited(store.saveReader(true, {'active': false}));
+    setState(() {
+      _khatma = false;
+      _pager = null;
+    });
+    _pageShownAt = DateTime.now();
+    _startAutoCount();
+    if (restore) {
+      final pos = store.readingPosition;
+      _restorePage = pos.page;
+      _initialOffset = _offset(false, pos.page);
+      _jumpToPageIndex(
+        pos.page - 1,
+        selectedAyah: store.featureState('normal_reader')['selected'] == true
+            ? QuranRepository.instance.getAyah(pos.surahNumber, pos.ayahNumber)
+            : null,
+        restore: true,
+      );
+    }
+  }
+
+  /// قارئ تبويب المصحف، ليستلم القراءة عند مغادرة شاشة الختمة.
+  static _QuranScreenState? _tabReader;
+
+  /// يغلق ما فوق الهيكل ويعرض تبويب المصحف وأدواته، ويميّز [ayah] إن وُجدت.
+  static bool _showTab([Ayah? ayah]) {
+    if (!MainShell.isMounted ||
+        MainShell.showFromOutside(ShellTab.quran) == null) {
+      return false;
+    }
+    // إن لم يُبنَ التبويب بعد، فسيقرأ الموضع المحفوظ عند بنائه.
+    _tabReader?._receive(ayah);
+    return true;
+  }
+
+  void _receive(Ayah? ayah) {
+    if (!mounted) return;
+    setState(() {
+      _showTopBar = true;
+      if (ayah != null) {
+        _initialOffset = 0;
+        _activeSelectedAyah = ayah;
+      }
+    });
+    widget.controlsVisible?.value = true;
+  }
+
+  /// يغادر شاشة الختمة إلى تبويب المصحف، على [page] أو على موضعه المحفوظ.
+  /// يعيد false خارج الهيكل، فيكمل القارئ في مكانه.
+  bool _returnToTab({int? page, Ayah? ayah}) {
+    if (!widget.khatma || !MainShell.isMounted) return false;
+    if (page != null) _saveNormalPosition(page, selected: ayah, active: false);
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    return _showTab(ayah);
+  }
+
+  /// تنبيه لا يقاطع القراءة، ومعه زر العودة إلى المصحف العادي.
+  void _showKhatmaNotice(String text) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(text),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 10),
+        persist: false,
+        action: SnackBarAction(
+          label: context.l10n.returnToMushaf,
+          onPressed: () {
+            if (!mounted) {
+              _showTab();
+            } else if (!_returnToTab()) {
+              _leaveKhatma(restore: true);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  double _offset(bool mode, int page) {
+    final data = UserDataStore.instance.featureState(
+      mode ? 'khatma_reader' : 'normal_reader',
+    );
+    return data['page'] == page ? (data['offset'] as num?)?.toDouble() ?? 0 : 0;
+  }
+
+  void _onScroll(int page, double offset) {
+    if (!mounted ||
+        !_visible ||
+        page != _currentPageIndex + 1 ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return;
+    }
+    _restorePage = page;
+    _initialOffset = offset;
+    unawaited(
+      UserDataStore.instance.saveReader(_khatma, {
+        'page': page,
+        'offset': offset,
+      }),
+    );
+  }
+
+  Widget _modeBar() {
+    final l = context.l10n;
+    final store = UserDataStore.instance;
+    final plan = store.journey.plan!;
+    final now = DateTime.now();
+    return Material(
+      color: Theme.of(context).colorScheme.primaryContainer,
+      child: SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: TextButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  builder: (ctx) => SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l.khatmaInDays(plan.days),
+                            style: Theme.of(ctx).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 16),
+                          LinearProgressIndicator(value: plan.progress),
+                          const SizedBox(height: 12),
+                          Text(l.pagesOfTarget(plan.advanced, plan.totalPages)),
+                          Text(
+                            '${l.todayPortion} · ${l.pagesOfTarget(plan.advancedOn(now), plan.target(now))}',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                child: Text(
+                  '${l.khatmaMode} · ${l.todayPortion} ${l.pagesOfTarget(plan.advancedOn(now), plan.target(now))}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: l.exitKhatma,
+              onPressed: () {
+                if (!_returnToTab()) _leaveKhatma(restore: true);
+              },
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late PageController _pageController;
 
@@ -93,6 +280,7 @@ class _QuranScreenState extends State<QuranScreen> {
     }
     return repo.getPage(pageNumber).ayahs;
   }
+
   Ayah? _activeSelectedAyah;
   bool _showTopBar = false;
   bool _suppressNextPageTap = false;
@@ -117,8 +305,7 @@ class _QuranScreenState extends State<QuranScreen> {
   final ValueNotifier<int?> _sliderPage = ValueNotifier(null);
   Timer? _autoCountTimer;
   Timer? _saveTimer;
-  final List<int> _pagesToCount = [];
-  int? _pageToPersist;
+  final List<(int, bool, int)> _pagesToCount = [];
 
   /// حروف المصحف ثقيلة الرسم، فتُرسم مرة في صورة تتحرّك أثناء السحب.
   final _pageSnapshots = SnapshotController();
@@ -202,14 +389,19 @@ class _QuranScreenState extends State<QuranScreen> {
     }
   }
 
-  /// لا يتحرك موضع القراءة (ومعه الختمة) إلا بقراءة فعلية: التقدم بعد قراءة
-  /// الصفحة، أو البقاء عليها. النظرة ونتيجة البحث وقفزة الشريط لا تحرّك شيئاً.
   void _maybeCountPage(int fromIndex, int toIndex) {
     final fromItem = _itemFor(fromIndex);
     if (_itemFor(toIndex) != fromItem + 1) return;
     if (DateTime.now().difference(_pageShownAt) < _readDwell) return;
-    _pagesToCount.addAll(_pagesOf(fromItem));
-    _pageToPersist = toIndex + 1;
+    if (!_visible) return;
+    final pages = _pagesOf(fromItem);
+    for (final page in pages) {
+      _pagesToCount.add((
+        page,
+        _khatma,
+        DateTime.now().difference(_pageShownAt).inSeconds ~/ pages.length,
+      ));
+    }
   }
 
   /// الحفظ يُعلم كل مستمعي المخزن، فينتظر حتى تستقر الصفحة ولا يقطع حركة التقليب.
@@ -221,48 +413,56 @@ class _QuranScreenState extends State<QuranScreen> {
 
   Future<void> _saveCountedPages() async {
     final pages = List.of(_pagesToCount);
-    final next = _pageToPersist;
+
     _pagesToCount.clear();
-    _pageToPersist = null;
+
     // يُحسب أولاً، فتكتمل الختمة بقراءة صفحتها الأخيرة.
-    for (final page in pages) {
-      await _recordPage(page);
+    for (final (page, mode, seconds) in pages) {
+      await _recordPage(page, mode, seconds);
     }
-    if (next != null) _persistCurrentPagePosition(next);
   }
 
   /// يحسب الصفحة مقروءة، ويهنّئ القارئ إن أتمّت ختمته.
-  Future<void> _recordPage(int page) async {
+  Future<void> _recordPage(int page, bool mode, int seconds) async {
     final store = UserDataStore.instance;
     final before = store.journey.completedKhatmas;
-    await store.recordPageRead(page);
+    final now = DateTime.now();
+    final old = store.journey.plan;
+    await store.recordPageRead(page, khatma: mode, elapsed: seconds);
+    if (!mounted || !mode) return;
+    final plan = store.journey.plan;
+    if (plan == null) {
+      _leaveKhatma();
+    } else if (old != null &&
+        old.advancedOn(now) < old.target(now) &&
+        plan.advancedOn(now) >= plan.target(now)) {
+      _showKhatmaNotice(context.l10n.widgetPortionDone);
+    }
+    if (_khatma) setState(() {});
     final completed = store.journey.completedKhatmas;
     if (completed == before || !mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(
-          context.l10n.completedKhatmas(completed),
-          textAlign: TextAlign.center,
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    _showKhatmaNotice(context.l10n.completedKhatmas(completed));
   }
 
   /// يعيد بدء الانتظار الذي تُحسب بعده الصفحة المعروضة مقروءة.
   void _startAutoCount() {
     _autoCountTimer?.cancel();
+    if (!_visible) return;
     final page = _currentPageIndex + 1;
     final pages = _pagesOf(_itemFor(_currentPageIndex));
     final dwell = pages.last == 604 ? _lastPageDwell : _autoCountDwell;
     _autoCountTimer = Timer(dwell, () async {
       // فقط حين يكون المصحف التبويب أو الصفحة الظاهرة.
-      if (!mounted || !TickerMode.valuesOf(context).enabled) return;
-      if (_currentPageIndex + 1 != page) return;
-      for (final shown in pages) {
-        await _recordPage(shown);
+      if (!mounted ||
+          !_visible ||
+          !(ModalRoute.of(context)?.isCurrent ?? true)) {
+        return;
       }
-      _persistCurrentPagePosition(pages.last);
+      if (_currentPageIndex + 1 != page) return;
+      final mode = _khatma;
+      for (final shown in pages) {
+        await _recordPage(shown, mode, dwell.inSeconds ~/ pages.length);
+      }
     });
   }
 
@@ -273,7 +473,29 @@ class _QuranScreenState extends State<QuranScreen> {
     final repo = QuranRepository.instance;
     final saved = UserDataStore.instance.readingPosition;
 
-    int startPage = widget.initialPage ?? saved.page;
+    WidgetsBinding.instance.addObserver(this);
+    final store = UserDataStore.instance;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    _khatma = widget.khatma && store.journey.plan != null;
+    int startPage = _khatma
+        ? store.khatmaPage
+        : widget.initialPage ?? saved.page;
+    if (widget.initialPage == null && widget.targetSurahNumber == null) {
+      final data = store.featureState(
+        _khatma ? 'khatma_reader' : 'normal_reader',
+      );
+      if (data['page'] == startPage) {
+        _restorePage = startPage;
+        _initialOffset = _offset(_khatma, startPage);
+        if (data['selected'] == true) {
+          _activeSelectedAyah = repo.getAyah(
+            data['surah'] as int,
+            data['ayah'] as int,
+          );
+        }
+      }
+    }
     if (widget.targetSurahNumber != null && widget.targetAyahNumber != null) {
       final targetAyah = repo.getAyah(
         widget.targetSurahNumber!,
@@ -295,6 +517,7 @@ class _QuranScreenState extends State<QuranScreen> {
       _showTopBar = true;
       widget.controlsVisible!.value = true;
       _lastSavedPage = UserDataStore.instance.readingPosition.page;
+      _tabReader = this;
     }
     _pagerSettingsSig = _settingsSignature();
     UserDataStore.instance.addListener(_onStoreChanged);
@@ -303,7 +526,17 @@ class _QuranScreenState extends State<QuranScreen> {
     QuranAudio.instance.addListener(_onAudio);
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _attachPagerScrolling();
+      if (_visible &&
+          (_khatma ||
+              widget.initialPage != null ||
+              widget.targetSurahNumber != null)) {
+        _persistCurrentPagePosition(
+          _currentPageIndex + 1,
+          selected: _activeSelectedAyah,
+        );
+      }
     });
   }
 
@@ -311,7 +544,9 @@ class _QuranScreenState extends State<QuranScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final tickerEnabled = TickerMode.valuesOf(context).enabled;
+    final tickerEnabled =
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.isCurrentOf(context) ?? true);
     if (tickerEnabled != _tickerEnabled) {
       _tickerEnabled = tickerEnabled;
       if (tickerEnabled) {
@@ -374,6 +609,13 @@ class _QuranScreenState extends State<QuranScreen> {
       _audioAyahId = ayah.id;
       final targetIndex = (_pageOf(ayah) - 1).clamp(0, 603);
       final targetItem = _itemFor(targetIndex);
+      if (visible && _foreground) {
+        if (_khatma && (targetIndex - _currentPageIndex).abs() > 1) {
+          if (_returnToTab(page: targetIndex + 1, ayah: ayah)) return;
+          _leaveKhatma();
+        }
+        _persistCurrentPagePosition(targetIndex + 1, selected: ayah);
+      }
       if (visible &&
           targetItem != _itemFor(_currentPageIndex) &&
           _pageController.hasClients) {
@@ -423,6 +665,8 @@ class _QuranScreenState extends State<QuranScreen> {
 
   @override
   void dispose() {
+    if (identical(_tabReader, this)) _tabReader = null;
+    WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     UserDataStore.instance.removeListener(_onStoreChanged);
     QuranAudio.instance.removeListener(_onAudio);
@@ -491,6 +735,9 @@ class _QuranScreenState extends State<QuranScreen> {
       _activeSelectedAyah = null;
     });
     _startAutoCount();
+    if (_visible && !programmatic) {
+      _persistCurrentPagePosition(index + 1);
+    }
     if (programmatic) {
       _pageShownAt = DateTime.now();
       _saveAfterSettling();
@@ -502,18 +749,61 @@ class _QuranScreenState extends State<QuranScreen> {
   }
 
   /// يحفظ موضع القراءة: الصفحة والسورة والآية.
-  void _persistCurrentPagePosition(int pageNumber) {
+  void _persistCurrentPagePosition(int pageNumber, {Ayah? selected}) {
     final ayahs = _ayahsOfMushafPage(pageNumber);
-    if (ayahs.isNotEmpty) {
-      final firstAyah = ayahs.first;
-      // حفظ هذا القارئ لا يحرّكه: ربما تقدّم صفحة أخرى منذ بدأ الانتظار.
-      _lastSavedPage = pageNumber;
-      UserDataStore.instance.saveReadingPosition(
-        page: pageNumber,
-        surahNumber: firstAyah.surahNumber,
-        ayahNumber: firstAyah.ayahNumber,
+    if (ayahs.isEmpty) return;
+    if (!_khatma) {
+      _saveNormalPosition(
+        pageNumber,
+        selected: selected,
+        active: widget.controlsVisible == null,
       );
+      return;
     }
+    _saveReader(true, pageNumber, selected, ayahs.first, active: true);
+  }
+
+  void _saveReader(
+    bool khatma,
+    int page,
+    Ayah? selected,
+    Ayah first, {
+    required bool active,
+    bool keepOffset = true,
+  }) {
+    final ayah = selected ?? first;
+    unawaited(
+      UserDataStore.instance.saveReader(khatma, {
+        'page': page,
+        'offset': keepOffset && page == _restorePage ? _initialOffset : 0.0,
+        'selected': selected != null,
+        'surah': ayah.surahNumber,
+        'ayah': ayah.ayahNumber,
+        'active': active,
+      }),
+    );
+  }
+
+  void _saveNormalPosition(int page, {Ayah? selected, required bool active}) {
+    final ayahs = _ayahsOfMushafPage(page);
+    if (ayahs.isEmpty) return;
+    _saveReader(
+      false,
+      page,
+      selected,
+      ayahs.first,
+      active: active,
+      // إزاحة التمرير المحفوظة هنا تخص الختمة لا المصحف العادي.
+      keepOffset: !_khatma,
+    );
+    // حفظ هذا القارئ لا يحرّكه: ربما تقدّم صفحة أخرى منذ بدأ الانتظار.
+    _lastSavedPage = page;
+    final ayah = selected ?? ayahs.first;
+    UserDataStore.instance.saveReadingPosition(
+      page: page,
+      surahNumber: ayah.surahNumber,
+      ayahNumber: ayah.ayahNumber,
+    );
   }
 
   /// اسم أول سورة في الصفحة [page].
@@ -555,8 +845,7 @@ class _QuranScreenState extends State<QuranScreen> {
     final primaryFocusContext = FocusManager.instance.primaryFocus?.context;
     if (primaryFocusContext != null &&
         (primaryFocusContext.widget is EditableText ||
-            primaryFocusContext
-                    .findAncestorWidgetOfExactType<EditableText>() !=
+            primaryFocusContext.findAncestorWidgetOfExactType<EditableText>() !=
                 null ||
             (_showTopBar &&
                 primaryFocusContext.findAncestorWidgetOfExactType<Slider>() !=
@@ -578,7 +867,22 @@ class _QuranScreenState extends State<QuranScreen> {
     return false;
   }
 
-  void _jumpToPageIndex(int targetIndex, {Ayah? selectedAyah}) {
+  void _jumpToPageIndex(
+    int targetIndex, {
+    Ayah? selectedAyah,
+    bool restore = false,
+  }) {
+    if (!restore && _returnToTab(page: targetIndex + 1, ayah: selectedAyah)) {
+      return;
+    }
+    _leaveKhatma();
+    if (!restore) {
+      _initialOffset = 0;
+    }
+    _ignoreNextPageChange =
+        _pageController.hasClients &&
+        _itemFor(targetIndex) != _itemFor(_currentPageIndex);
+    _persistCurrentPagePosition(targetIndex + 1, selected: selectedAyah);
     final targetItem = _itemFor(targetIndex);
     if (!_pageController.hasClients ||
         targetItem == _itemFor(_currentPageIndex)) {
@@ -632,6 +936,7 @@ class _QuranScreenState extends State<QuranScreen> {
 
   /// النقر على الآية: يلغي التحديد، أو يُظهر الأدوات ويخفيها.
   void _handleAyahTap(Ayah ayah) {
+    _persistCurrentPagePosition(_pageOf(ayah), selected: ayah);
     if (_activeSelectedAyah != null) {
       setState(() {
         _activeSelectedAyah = null;
@@ -643,6 +948,7 @@ class _QuranScreenState extends State<QuranScreen> {
 
   /// الضغط المطوّل: يفتح الوردة الثمانية عند الإصبع مع اهتزاز خفيف.
   Future<void> _handleAyahLongPress(Ayah ayah, {Offset? at}) async {
+    _persistCurrentPagePosition(_pageOf(ayah), selected: ayah);
     _suppressNextPageTap = true;
     setState(() {
       _activeSelectedAyah = ayah;
@@ -728,78 +1034,78 @@ class _QuranScreenState extends State<QuranScreen> {
             ],
           ),
           child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          FuturisticIconButton(
-            icon: AppIcons.list,
-            tooltip: context.l10n.mushafMenu,
-            size: 38,
-            iconSize: 20,
-            onTap: () => _scaffoldKey.currentState?.openDrawer(),
-          ),
-
-          Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // الاستماع من الآية المختارة، أو أول الصفحة.
-              ListenableBuilder(
-                listenable: QuranAudio.instance,
-                builder: (context, _) {
-                  final audio = QuranAudio.instance;
-                  return FuturisticIconButton(
-                    icon: audio.playing
-                        ? AppIcons.pauseFill
-                        : (audio.active
-                              ? AppIcons.headphonesFill
-                              : AppIcons.headphones),
-                    tooltip: audio.playing ? l10n.pauseAudio : l10n.listen,
+              FuturisticIconButton(
+                icon: AppIcons.list,
+                tooltip: context.l10n.mushafMenu,
+                size: 38,
+                iconSize: 20,
+                onTap: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
+
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // الاستماع من الآية المختارة، أو أول الصفحة.
+                  ListenableBuilder(
+                    listenable: QuranAudio.instance,
+                    builder: (context, _) {
+                      final audio = QuranAudio.instance;
+                      return FuturisticIconButton(
+                        icon: audio.playing
+                            ? AppIcons.pauseFill
+                            : (audio.active
+                                  ? AppIcons.headphonesFill
+                                  : AppIcons.headphones),
+                        tooltip: audio.playing ? l10n.pauseAudio : l10n.listen,
+                        size: 38,
+                        iconSize: 20,
+                        iconColor: audio.active ? primary : null,
+                        onTap: () => _toggleListening(currentPageNumber),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  // وضع التأمل: آية واحدة في كل مرة.
+                  FuturisticIconButton(
+                    icon: AppIcons.personSimpleTaiChi,
+                    tooltip: l10n.focusMode,
                     size: 38,
                     iconSize: 20,
-                    iconColor: audio.active ? primary : null,
-                    onTap: () => _toggleListening(currentPageNumber),
-                  );
-                },
-              ),
-              const SizedBox(width: 8),
-              // وضع التأمل: آية واحدة في كل مرة.
-              FuturisticIconButton(
-                icon: AppIcons.personSimpleTaiChi,
-                tooltip: l10n.focusMode,
-                size: 38,
-                iconSize: 20,
-                onTap: () {
-                  final ayahs = _ayahsOfMushafPage(currentPageNumber);
-                  if (ayahs.isEmpty) return;
-                  FocusModeScreen.open(
-                    context,
-                    _activeSelectedAyah ?? ayahs.first,
-                  );
-                },
-              ),
-              const SizedBox(width: 8),
-              FuturisticIconButton(
-                icon: AppIcons.magnifyingGlass,
-                tooltip: l10n.search,
-                size: 38,
-                iconSize: 20,
-                onTap: _openSearch,
-              ),
-              const SizedBox(width: 8),
-              // طريقة عرض المصحف (Aa)؛ والحجم تلقائي.
-              FuturisticIconButton(
-                icon: AppIcons.textAa,
-                tooltip: l10n.mushafStyleTitle,
-                size: 38,
-                iconSize: 20,
-                onTap: _showFontSizeDialog,
+                    onTap: () {
+                      final ayahs = _ayahsOfMushafPage(currentPageNumber);
+                      if (ayahs.isEmpty) return;
+                      FocusModeScreen.open(
+                        context,
+                        _activeSelectedAyah ?? ayahs.first,
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  FuturisticIconButton(
+                    icon: AppIcons.magnifyingGlass,
+                    tooltip: l10n.search,
+                    size: 38,
+                    iconSize: 20,
+                    onTap: _openSearch,
+                  ),
+                  const SizedBox(width: 8),
+                  // طريقة عرض المصحف (Aa)؛ والحجم تلقائي.
+                  FuturisticIconButton(
+                    icon: AppIcons.textAa,
+                    tooltip: l10n.mushafStyleTitle,
+                    size: 38,
+                    iconSize: 20,
+                    onTap: _showFontSizeDialog,
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
-    ),
-    ),
     );
   }
 
@@ -833,164 +1139,173 @@ class _QuranScreenState extends State<QuranScreen> {
             child: BackdropFilter.grouped(
               filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
-                  color: (isDark ? AppColors.darkSurface : AppColors.lightSurface)
-                      .withValues(alpha: isDark ? 0.85 : 0.88),
+                  color:
+                      (isDark ? AppColors.darkSurface : AppColors.lightSurface)
+                          .withValues(alpha: isDark ? 0.85 : 0.88),
                   borderRadius: BorderRadius.circular(AppTokens.radiusXl),
                   border: Border.all(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                    color: isDark
+                        ? AppColors.darkBorder
+                        : AppColors.lightBorder,
                     width: AppTokens.borderRegular,
                   ),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-              // السورة والجزء، وشارة الصفحة.
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Text(
-                      surahName.isNotEmpty
-                          ? '$surahName • ${l10n.juzNumber(juzNumber)}'
-                          : l10n.juzNumber(juzNumber),
-                      style: TextStyle(
-                        fontFamily: 'IBMPlexSansArabic',
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.bold,
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // الصفحة الحالية (تفتح حوار الانتقال).
-                  InkWell(
-                    onTap: _showJumpToPageDialog,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusPill),
-                    child: ValueListenableBuilder<int?>(
-                      valueListenable: _sliderPage,
-                      builder: (context, dragged, _) => FuturisticBadge(
-                        label: l10n.pageAbbrOfTotal(
-                          dragged ?? currentPageNumber,
-                          604,
+                    // السورة والجزء، وشارة الصفحة.
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            surahName.isNotEmpty
+                                ? '$surahName • ${l10n.juzNumber(juzNumber)}'
+                                : l10n.juzNumber(juzNumber),
+                            style: TextStyle(
+                              fontFamily: 'IBMPlexSansArabic',
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.lightTextPrimary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        color: isDark
-                            ? AppColors.electricGold
-                            : AppColors.lightPrimary,
-                        showDot: true,
-                        isCompact: true,
-                      ),
+                        const SizedBox(width: 8),
+                        // الصفحة الحالية (تفتح حوار الانتقال).
+                        InkWell(
+                          onTap: _showJumpToPageDialog,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusPill,
+                          ),
+                          child: ValueListenableBuilder<int?>(
+                            valueListenable: _sliderPage,
+                            builder: (context, dragged, _) => FuturisticBadge(
+                              label: l10n.pageAbbrOfTotal(
+                                dragged ?? currentPageNumber,
+                                604,
+                              ),
+                              color: isDark
+                                  ? AppColors.electricGold
+                                  : AppColors.lightPrimary,
+                              showDot: true,
+                              isCompact: true,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    // الصفحة السابقة، والشريط، والتالية.
+                    Row(
+                      children: [
+                        // السابقة: الأيقونة تنعكس في RTL فتشير لليمين.
+                        FuturisticIconButton(
+                          icon: AppIcons.caretLeft,
+                          tooltip: context.l10n.previousPage,
+                          size: 36,
+                          iconSize: 22,
+                          isEnabled: _canGoPrevious,
+                          onTap: () => _stepPage(-1),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                              trackHeight: 4,
+                              thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 9,
+                                elevation: 2,
+                                pressedElevation: 4,
+                              ),
+                              overlayShape: const RoundSliderOverlayShape(
+                                overlayRadius: 20,
+                              ),
+                              overlayColor:
+                                  (isDark
+                                          ? AppColors.cyberEmerald
+                                          : AppColors.lightPrimary)
+                                      .withValues(alpha: 0.14),
+                              // رقم الصفحة واسم السورة فوق الإصبع أثناء السحب.
+                              showValueIndicator: ShowValueIndicator.onDrag,
+                              valueIndicatorShape:
+                                  const RectangularSliderValueIndicatorShape(),
+                              valueIndicatorColor: isDark
+                                  ? AppColors.cyberEmerald
+                                  : AppColors.lightPrimary,
+                              valueIndicatorTextStyle: TextStyle(
+                                fontFamily: 'IBMPlexSansArabic',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? AppColors.darkBackground
+                                    : Colors.white,
+                              ),
+                              activeTrackColor: isDark
+                                  ? AppColors.cyberEmerald
+                                  : AppColors.lightPrimary,
+                              inactiveTrackColor:
+                                  (isDark
+                                          ? AppColors.darkBorder
+                                          : AppColors.lightBorder)
+                                      .withValues(alpha: 0.5),
+                              thumbColor: isDark
+                                  ? AppColors.cyberEmerald
+                                  : AppColors.lightPrimary,
+                            ),
+                            // الشريط وحده يُعاد بناؤه أثناء السحب.
+                            child: ValueListenableBuilder<int?>(
+                              valueListenable: _sliderPage,
+                              builder: (context, dragged, _) {
+                                final page = dragged ?? currentPageNumber;
+                                return Slider(
+                                  value: page.toDouble().clamp(1.0, 604.0),
+                                  min: 1.0,
+                                  max: 604.0,
+                                  // بلا divisions: ٦٠٣ علامة كانت تُرسم في كل إطار
+                                  // من السحب، والرقم يُقرّب في onChanged.
+                                  label:
+                                      '${l10n.pageAbbr(page)} · ${_surahOfPage(page)}',
+                                  onChanged: (val) =>
+                                      _sliderPage.value = val.round(),
+                                  onChangeEnd: (val) {
+                                    _sliderPage.value = null;
+                                    final targetPage = val.round();
+                                    if (targetPage != currentPageNumber) {
+                                      _jumpToMushafPage(targetPage);
+                                    }
+                                  },
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        // التالية: الأيقونة تنعكس في RTL فتشير لليسار.
+                        FuturisticIconButton(
+                          icon: AppIcons.caretRight,
+                          tooltip: context.l10n.nextPage,
+                          size: 36,
+                          iconSize: 22,
+                          isEnabled: _canGoNext,
+                          onTap: () => _stepPage(1),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 6),
-              // الصفحة السابقة، والشريط، والتالية.
-              Row(
-                children: [
-                  // السابقة: الأيقونة تنعكس في RTL فتشير لليمين.
-                  FuturisticIconButton(
-                    icon: AppIcons.caretLeft,
-                    tooltip: context.l10n.previousPage,
-                    size: 36,
-                    iconSize: 22,
-                    isEnabled: _canGoPrevious,
-                    onTap: () => _stepPage(-1),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        trackHeight: 4,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 9,
-                          elevation: 2,
-                          pressedElevation: 4,
-                        ),
-                        overlayShape: const RoundSliderOverlayShape(
-                          overlayRadius: 20,
-                        ),
-                        overlayColor:
-                            (isDark
-                                    ? AppColors.cyberEmerald
-                                    : AppColors.lightPrimary)
-                                .withValues(alpha: 0.14),
-                        // رقم الصفحة واسم السورة فوق الإصبع أثناء السحب.
-                        showValueIndicator: ShowValueIndicator.onDrag,
-                        valueIndicatorShape:
-                            const RectangularSliderValueIndicatorShape(),
-                        valueIndicatorColor: isDark
-                            ? AppColors.cyberEmerald
-                            : AppColors.lightPrimary,
-                        valueIndicatorTextStyle: TextStyle(
-                          fontFamily: 'IBMPlexSansArabic',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? AppColors.darkBackground
-                              : Colors.white,
-                        ),
-                        activeTrackColor: isDark
-                            ? AppColors.cyberEmerald
-                            : AppColors.lightPrimary,
-                        inactiveTrackColor:
-                            (isDark
-                                    ? AppColors.darkBorder
-                                    : AppColors.lightBorder)
-                                .withValues(alpha: 0.5),
-                        thumbColor: isDark
-                            ? AppColors.cyberEmerald
-                            : AppColors.lightPrimary,
-                      ),
-                      // الشريط وحده يُعاد بناؤه أثناء السحب.
-                      child: ValueListenableBuilder<int?>(
-                        valueListenable: _sliderPage,
-                        builder: (context, dragged, _) {
-                          final page = dragged ?? currentPageNumber;
-                          return Slider(
-                            value: page.toDouble().clamp(1.0, 604.0),
-                            min: 1.0,
-                            max: 604.0,
-                            // بلا divisions: ٦٠٣ علامة كانت تُرسم في كل إطار
-                            // من السحب، والرقم يُقرّب في onChanged.
-                            label:
-                                '${l10n.pageAbbr(page)} · ${_surahOfPage(page)}',
-                            onChanged: (val) => _sliderPage.value = val.round(),
-                            onChangeEnd: (val) {
-                              _sliderPage.value = null;
-                              final targetPage = val.round();
-                              if (targetPage != currentPageNumber) {
-                                _jumpToMushafPage(targetPage);
-                              }
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  // التالية: الأيقونة تنعكس في RTL فتشير لليسار.
-                  FuturisticIconButton(
-                    icon: AppIcons.caretRight,
-                    tooltip: context.l10n.nextPage,
-                    size: 36,
-                    iconSize: 22,
-                    isEnabled: _canGoNext,
-                    onTap: () => _stepPage(1),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-    ),
-    ),
     );
   }
 
@@ -1015,9 +1330,11 @@ class _QuranScreenState extends State<QuranScreen> {
     controller: _pageSnapshots,
     mode: SnapshotMode.permissive,
     child: QuranPageView(
-      key: ValueKey('mushaf_page_${pageNumber}_$_pagerSettingsSig'),
+      key: ValueKey('mushaf_page_${pageNumber}_${_pagerSettingsSig}_$_khatma'),
       page: QuranRepository.instance.getPage(pageNumber),
       pageNumber: pageNumber,
+      initialOffset: pageNumber == _restorePage ? _initialOffset : 0,
+      onOffset: (offset) => _onScroll(pageNumber, offset),
       selectedAyah: _activeSelectedAyah ?? QuranAudio.instance.current,
       onAyahTap: _handleAyahTap,
       onAyahLongPress: _handleAyahLongPress,
@@ -1086,94 +1403,118 @@ class _QuranScreenState extends State<QuranScreen> {
     final currentPageNumber = _currentPageIndex + 1;
     final shouldAnimate = AppMotion.shouldAnimate(context);
 
-    return Directionality(
-      textDirection: context.currentLanguage.direction,
-      child: Scaffold(
-        key: _scaffoldKey,
-        resizeToAvoidBottomInset: false,
-        drawer: QuranSideMenu(
-          currentPage: currentPageNumber,
-          onPageSelected: _jumpToMushafPage,
-        ),
-        onDrawerChanged: (isOpen) {
-          widget.controlsVisible?.value = isOpen ? false : _showTopBar;
-        },
-        body: Stack(
-          children: [
-            Positioned.fill(child: _pagerFor(isDark)),
+    return PopScope<Object?>(
+      onPopInvokedWithResult: (popped, _) {
+        if (popped && !_khatma && widget.controlsVisible == null) {
+          unawaited(
+            UserDataStore.instance.saveReader(false, {'active': false}),
+          );
+        }
+      },
+      child: Directionality(
+        textDirection: context.currentLanguage.direction,
+        child: Scaffold(
+          key: _scaffoldKey,
+          resizeToAvoidBottomInset: false,
+          drawer: QuranSideMenu(
+            currentPage: currentPageNumber,
+            onPageSelected: _jumpToMushafPage,
+          ),
+          onDrawerChanged: (isOpen) {
+            _drawer = isOpen;
+            _pageShownAt = DateTime.now();
+            _startAutoCount();
+            widget.controlsVisible?.value = isOpen ? false : _showTopBar;
+          },
+          appBar: _khatma && UserDataStore.instance.journey.plan != null
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(48),
+                  child: _modeBar(),
+                )
+              : null,
+          body: Stack(
+            children: [
+              Positioned.fill(child: _pagerFor(isDark)),
 
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: IgnorePointer(
-                  ignoring: !_showTopBar,
-                  child: AnimatedOpacity(
-                    opacity: _showTopBar ? 1.0 : 0.0,
-                    duration: shouldAnimate ? AppMotion.chrome : Duration.zero,
-                    curve: Curves.easeInOut,
-                    child: _buildTopBar(context, currentPageNumber),
-                  ),
-                ),
-              ),
-            ),
-
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                top: false,
-                child: IgnorePointer(
-                  ignoring: !_showTopBar,
-                  child: AnimatedOpacity(
-                    opacity: _showTopBar ? 1.0 : 0.0,
-                    duration: shouldAnimate ? AppMotion.chrome : Duration.zero,
-                    curve: Curves.easeInOut,
-                    child: KeyedSubtree(
-                      key: _bottomBarKey,
-                      child: _buildBottomBar(context, currentPageNumber),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: IgnorePointer(
+                    ignoring: !_showTopBar,
+                    child: AnimatedOpacity(
+                      opacity: _showTopBar ? 1.0 : 0.0,
+                      duration: shouldAnimate
+                          ? AppMotion.chrome
+                          : Duration.zero,
+                      curve: Curves.easeInOut,
+                      child: _buildTopBar(context, currentPageNumber),
                     ),
                   ),
                 ),
               ),
-            ),
 
-            // شرح المصحف عند أول فتح.
-            const Positioned(
-              left: 0,
-              top: 0,
-              child: GuideAutoShow(topic: GuideTopic.mushaf),
-            ),
-
-            // التلاوة، تتلاشى مع بقية عناصر التحكم في موضع ثابت دون أي حركة.
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom:
-                  MediaQuery.paddingOf(context).bottom + _bottomBarHeight + 16,
-              child: IgnorePointer(
-                ignoring: !_showTopBar && !_audioPeek,
-                child: AnimatedOpacity(
-                  opacity: _showTopBar || _audioPeek ? 1.0 : 0.0,
-                  duration: shouldAnimate ? AppMotion.chrome : Duration.zero,
-                  curve: Curves.easeInOut,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      // استعماله يمدّ ظهوره.
-                      child: Listener(
-                        onPointerDown: (_) => _hideAudioPeekLater(),
-                        child: const AudioBar(),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  top: false,
+                  child: IgnorePointer(
+                    ignoring: !_showTopBar,
+                    child: AnimatedOpacity(
+                      opacity: _showTopBar ? 1.0 : 0.0,
+                      duration: shouldAnimate
+                          ? AppMotion.chrome
+                          : Duration.zero,
+                      curve: Curves.easeInOut,
+                      child: KeyedSubtree(
+                        key: _bottomBarKey,
+                        child: _buildBottomBar(context, currentPageNumber),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+
+              // شرح المصحف عند أول فتح.
+              const Positioned(
+                left: 0,
+                top: 0,
+                child: GuideAutoShow(topic: GuideTopic.mushaf),
+              ),
+
+              // التلاوة، تتلاشى مع بقية عناصر التحكم في موضع ثابت دون أي حركة.
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom:
+                    MediaQuery.paddingOf(context).bottom +
+                    _bottomBarHeight +
+                    16,
+                child: IgnorePointer(
+                  ignoring: !_showTopBar && !_audioPeek,
+                  child: AnimatedOpacity(
+                    opacity: _showTopBar || _audioPeek ? 1.0 : 0.0,
+                    duration: shouldAnimate ? AppMotion.chrome : Duration.zero,
+                    curve: Curves.easeInOut,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        // استعماله يمدّ ظهوره.
+                        child: Listener(
+                          onPointerDown: (_) => _hideAudioPeekLater(),
+                          child: const AudioBar(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

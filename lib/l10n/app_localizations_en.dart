@@ -10,6 +10,77 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get khatmaMode => 'Khatma';
+
+  @override
+  String get returnToMushaf => 'Back to the Mushaf';
+
+  @override
+  String get exitKhatma => 'Return to regular reading';
+
+  @override
+  String get planOptions => 'Khatma settings';
+
+  @override
+  String get planCatchUp => 'Catch up on missed days';
+
+  @override
+  String get planDate => 'Redistribute remaining pages to meet the deadline';
+
+  @override
+  String get planExtend => 'Keep the daily goal and extend the plan if needed';
+
+  @override
+  String get planSplit => 'Split the daily goal across prayers';
+
+  @override
+  String get planWeights =>
+      'Adjust the shares to distribute pages. Set a share to zero to skip a prayer.';
+
+  @override
+  String get planAlerts => 'Remind me ten minutes after each prayer';
+
+  @override
+  String get planCity => 'Choose a city in Prayer Times first';
+
+  @override
+  String get planMap => 'Khatma map';
+
+  @override
+  String get planUnread => 'Unread pages';
+
+  @override
+  String get planHistory => 'Khatma history';
+
+  @override
+  String get planAverage => 'Average pages per reading day';
+
+  @override
+  String get planTime => 'Recorded reading time';
+
+  @override
+  String get planGeneral => 'All reading activity';
+
+  @override
+  String get planManual =>
+      'Mark earlier pages as read and reset progress from this page onward in this khatma only.';
+
+  @override
+  String get planFirstGap => 'First unread page';
+
+  @override
+  String get planMissing => 'Outside this plan';
+
+  @override
+  String get planComplete => 'Complete';
+
+  @override
+  String get planPartial => 'In progress';
+
+  @override
+  String get planNew => 'Not started';
+
+  @override
   String get appName => 'Tadbeer';
 
   @override
@@ -2816,7 +2887,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideJourneyBody =>
-      'Set a khatma plan that follows your reading position, and watch your streak and a map of what you have read.';
+      'Start and resume your khatma in My Journey. It keeps its own reading position. Searching switches to regular reading. Open Khatma settings to adjust your daily goal and prayer shares.';
 
   @override
   String get guideRemindersTitle => 'Notifications';

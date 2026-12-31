@@ -73,7 +73,7 @@ void main() {
     await tester.runAsync(() async {
       final store = UserDataStore.instance;
       await store.startKhatma(30);
-      await store.recordPageRead(1);
+      await store.recordPageRead(1, khatma: true);
       await store.saveReadingPosition(page: 2, surahNumber: 2, ayahNumber: 1);
     });
     await pumpJourney(tester);

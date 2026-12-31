@@ -18,10 +18,7 @@ String dayKey(DateTime d) =>
 /// الصفحة التالية، مع الالتفاف من ٦٠٤ إلى ١.
 int nextMushafPage(int page) => page % mushafPageCount + 1;
 
-/// ختمة متسلسلة بمؤشر واحد «وصلت إلى صفحة» يتقدم صفحة صفحة.
-///
-/// لا يتقدم إلا بقراءة الصفحة التي يشير إليها، فلا يبعثره تصفح صفحات أخرى،
-/// وتبقى حلقة التقدم وزر "أكمل من صفحة" على نفس الصفحة.
+/// تُحفظ أول صفحة ناقصة والصفحات المنجزة بعدها دون احتساب الفجوات.
 class KhatmaPlan {
   /// تاريخ البدء (أول اليوم).
   final DateTime startDate;
@@ -30,7 +27,7 @@ class KhatmaPlan {
 
   final int startPage;
 
-  /// الصفحة التي يكمل منها القارئ، ولم تُقرأ بعد.
+  /// أول صفحة لم تُقرأ، وقد تختلف عن موضع التوقف.
   final int currentPage;
 
   /// الصفحات المنجزة.
@@ -41,7 +38,50 @@ class KhatmaPlan {
   final String? day;
   final int advancedAtDayStart;
 
+  final bool catchUp;
+  final List<int> weights;
+  final bool prayerAlerts;
+  final Set<String> readingDays;
+  final int seconds;
+  final Set<int> ahead;
+
+  bool hasRead(int page) =>
+      page >= startPage && (page < currentPage || ahead.contains(page));
+
+  int target(DateTime now) {
+    final left = totalPages - advanced + advancedOn(now);
+    final remainingDays = days - dayNumber(now) + 1;
+    return math.max(
+      1,
+      catchUp ? (left / remainingDays).ceil() : math.min(left, pagesPerDay),
+    );
+  }
+
+  List<int> portions(DateTime now) {
+    if (weights.length != 5) return const [];
+    final sum = weights.reduce((a, b) => a + b);
+    if (sum <= 0) return const [];
+    final result = [for (final w in weights) target(now) * w ~/ sum];
+    final order = [0, 1, 2, 3, 4]
+      ..sort(
+        (a, b) => (target(now) * weights[b] % sum).compareTo(
+          target(now) * weights[a] % sum,
+        ),
+      );
+    final rest = target(now) - result.reduce((a, b) => a + b);
+    for (var i = 0; i < rest; i++) {
+      result[order[i]]++;
+    }
+    return result;
+  }
+
   KhatmaPlan({
+    this.catchUp = false,
+    this.weights = const [],
+    this.prayerAlerts = false,
+    this.readingDays = const {},
+    this.seconds = 0,
+    this.ahead = const {},
     required DateTime startDate,
     required int days,
     int startPage = 1,
@@ -85,14 +125,24 @@ class KhatmaPlan {
   int advancedOn(DateTime now) =>
       day == dayKey(now) ? math.max(0, advanced - advancedAtDayStart) : 0;
 
-  /// يتقدم المؤشر في [now] إن كانت [page] هي صفحته الحالية.
-  KhatmaPlan read(int page, DateTime now) => page != currentPage
-      ? this
-      : _copy(
-          now,
-          currentPage: nextMushafPage(page),
-          advanced: page == mushafPageCount ? totalPages : advanced + 1,
-        );
+  /// إذا سُدّت فجوة يتجاوز المؤشر الصفحات التي سبق إنجازها.
+  KhatmaPlan read(int page, DateTime now, {int elapsed = 0}) {
+    if (page < startPage || page > mushafPageCount || hasRead(page)) {
+      return this;
+    }
+    final pending = {...ahead, page};
+    var first = currentPage;
+    while (pending.remove(first)) {
+      first++;
+    }
+    return _copy(
+      now,
+      currentPage: first,
+      advanced: advanced + 1,
+      pending: pending,
+      elapsed: elapsed,
+    );
+  }
 
   /// ينقل الختمة يدوياً في [now] إلى [page]، ويُحسب ما قبلها منجزاً؛ والرجوع
   /// قبل صفحة البدء يجعلها البداية.
@@ -111,11 +161,19 @@ class KhatmaPlan {
     required int currentPage,
     required int advanced,
     int? startPage,
+    Set<int> pending = const {},
+    int? elapsed,
   }) {
     final today = dayKey(now);
     return KhatmaPlan(
       startDate: startDate,
       days: days,
+      catchUp: catchUp,
+      weights: weights,
+      prayerAlerts: prayerAlerts,
+      readingDays: elapsed == null ? readingDays : {...readingDays, today},
+      seconds: seconds + (elapsed ?? 0),
+      ahead: pending,
       startPage: startPage ?? this.startPage,
       currentPage: currentPage,
       advanced: advanced,
@@ -126,6 +184,12 @@ class KhatmaPlan {
   }
 
   Map<String, dynamic> toJson() => {
+    'catchUp': catchUp,
+    'weights': weights,
+    'alerts': prayerAlerts,
+    'readingDays': readingDays.toList(),
+    'seconds': seconds,
+    'ahead': ahead.toList(),
     'startDate': dayKey(startDate),
     'days': days,
     'startPage': startPage,
@@ -143,6 +207,17 @@ class KhatmaPlan {
         startDate: startDate,
         days: days,
         startPage: (json['startPage'] as num?)?.toInt() ?? 1,
+        catchUp: json['catchUp'] == true,
+        prayerAlerts: json['alerts'] == true,
+        weights: (json['weights'] as List? ?? [])
+            .whereType<int>()
+            .map((v) => v.clamp(0, 1000))
+            .toList(),
+        readingDays: (json['readingDays'] as List? ?? [])
+            .whereType<String>()
+            .toSet(),
+        seconds: json['seconds'] as int? ?? 0,
+        ahead: (json['ahead'] as List? ?? []).whereType<int>().toSet(),
         currentPage: (json['currentPage'] as num).toInt(),
         advanced: (json['advanced'] as num?)?.toInt() ?? 0,
         // الحفظ الأقدم بلا يوم: يبدأ ورد اليوم من موضع الختمة الآن.
@@ -184,12 +259,14 @@ class ReadingJourney {
   /// أيام فيها تدبر أو حفظ؛ تُحسب في السلسلة مع أيام القراءة.
   final Set<String> activeDays;
 
+  final List<Map<String, dynamic>> history;
   final int completedKhatmas;
 
   const ReadingJourney({
     this.plan,
     this.dailyPages = const {},
     this.activeDays = const {},
+    this.history = const [],
     this.completedKhatmas = 0,
   });
 
@@ -235,10 +312,16 @@ class ReadingJourney {
 
   /// يسجّل [page] مقروءة في [now] ويقدّم الختمة إن كانت صفحتها، وإتمام الختمة
   /// يمسح الخطة.
-  ReadingJourney recordPage(int page, DateTime now) {
+  ReadingJourney recordPage(
+    int page,
+    DateTime now, {
+    bool khatma = true,
+    int elapsed = 0,
+  }) {
     final key = dayKey(now);
     return _withPlan(
-      plan?.read(page, now),
+      khatma ? plan?.read(page, now, elapsed: elapsed) : plan,
+      now,
       dailyPages: {
         ...dailyPages,
         key: {...?dailyPages[key], page},
@@ -259,10 +342,10 @@ class ReadingJourney {
     if (p == null) return this;
     var journey = this;
     var page = p.currentPage;
-    final left = p.pagesPerDay - portionPagesOn(now);
+    final left = p.target(now) - portionPagesOn(now);
     for (var i = 0; i < left && journey.plan != null; i++) {
       journey = journey.recordPage(page, now);
-      page = nextMushafPage(page);
+      page = journey.plan?.currentPage ?? page;
     }
     return journey;
   }
@@ -270,6 +353,21 @@ class ReadingJourney {
   ReadingJourney moveKhatmaTo(int page, DateTime now) => plan == null
       ? this
       : _copy(plan: plan!.moveTo(page.clamp(1, mushafPageCount), now));
+
+  ReadingJourney configure({
+    required bool catchUp,
+    required List<int> weights,
+    required bool alerts,
+  }) => plan == null
+      ? this
+      : _copy(
+          plan: KhatmaPlan.fromJson({
+            ...plan!.toJson(),
+            'catchUp': catchUp,
+            'weights': weights,
+            'alerts': alerts,
+          }),
+        );
 
   /// يبدأ خطة ختمة من [startPage]، أو يستبدل الحالية.
   ReadingJourney startPlan(int days, DateTime now, {int startPage = 1}) =>
@@ -281,15 +379,28 @@ class ReadingJourney {
   ReadingJourney cancelPlan() => ReadingJourney(
     dailyPages: dailyPages,
     activeDays: activeDays,
+    history: history,
     completedKhatmas: completedKhatmas,
   );
 
   ReadingJourney _withPlan(
-    KhatmaPlan? newPlan, {
+    KhatmaPlan? newPlan,
+    DateTime now, {
     required Map<String, Set<int>> dailyPages,
   }) {
+    var logs = history;
     var completed = completedKhatmas;
     if (newPlan != null && newPlan.isComplete) {
+      logs = [
+        {
+          'start': dayKey(newPlan.startDate),
+          'end': dayKey(now),
+          'days': newPlan.readingDays.length,
+          'seconds': newPlan.seconds,
+          'pages': newPlan.totalPages,
+        },
+        ...history,
+      ];
       completed++;
       newPlan = null;
     }
@@ -297,6 +408,7 @@ class ReadingJourney {
       plan: newPlan,
       dailyPages: dailyPages,
       activeDays: activeDays,
+      history: logs,
       completedKhatmas: completed,
     );
   }
@@ -306,6 +418,7 @@ class ReadingJourney {
         plan: plan ?? this.plan,
         dailyPages: dailyPages,
         activeDays: activeDays ?? this.activeDays,
+        history: history,
         completedKhatmas: completedKhatmas,
       );
 
@@ -315,6 +428,7 @@ class ReadingJourney {
       for (final e in dailyPages.entries) e.key: (e.value.toList()..sort()),
     },
     'activeDays': (activeDays.toList()..sort()),
+    'history': history,
     'completedKhatmas': completedKhatmas,
   };
 
@@ -329,6 +443,10 @@ class ReadingJourney {
     activeDays: {
       for (final d in (json['activeDays'] as List? ?? const [])) d as String,
     },
+    history: [
+      for (final row in (json['history'] as List? ?? []).whereType<Map>())
+        Map<String, dynamic>.from(row),
+    ],
     completedKhatmas: (json['completedKhatmas'] as num?)?.toInt() ?? 0,
   );
 }

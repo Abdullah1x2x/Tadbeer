@@ -10,6 +10,77 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get khatmaMode => 'الختمة';
+
+  @override
+  String get returnToMushaf => 'العودة للمصحف';
+
+  @override
+  String get exitKhatma => 'العودة للمصحف العادي';
+
+  @override
+  String get planOptions => 'إعدادات الختمة';
+
+  @override
+  String get planCatchUp => 'تعويض الأيام الفائتة';
+
+  @override
+  String get planDate => 'وزّع المتبقي على الأيام حتى الموعد المحدد';
+
+  @override
+  String get planExtend => 'حافظ على الورد اليومي ومدّد المدة عند الحاجة';
+
+  @override
+  String get planSplit => 'تقسيم الورد على الصلوات';
+
+  @override
+  String get planWeights =>
+      'عدّل الحصص لتوزيع الصفحات تلقائيًا. الصفر يستثني الصلاة.';
+
+  @override
+  String get planAlerts => 'ذكّرني بعد كل صلاة بعشر دقائق';
+
+  @override
+  String get planCity => 'حدّد المدينة في مواقيت الصلاة أولًا';
+
+  @override
+  String get planMap => 'خريطة الختمة';
+
+  @override
+  String get planUnread => 'الصفحات المتبقية';
+
+  @override
+  String get planHistory => 'سجل الختمات';
+
+  @override
+  String get planAverage => 'متوسط الصفحات في يوم قراءة';
+
+  @override
+  String get planTime => 'وقت القراءة المسجّل';
+
+  @override
+  String get planGeneral => 'إحصائيات القراءة العامة';
+
+  @override
+  String get planManual =>
+      'ستُحتسب الصفحات السابقة للصفحة المختارة ويُلغى إنجاز ما بعدها في هذه الختمة فقط.';
+
+  @override
+  String get planFirstGap => 'أول صفحة لم تُقرأ';
+
+  @override
+  String get planMissing => 'خارج نطاق الختمة';
+
+  @override
+  String get planComplete => 'مكتمل';
+
+  @override
+  String get planPartial => 'قيد القراءة';
+
+  @override
+  String get planNew => 'لم يبدأ';
+
+  @override
   String get appName => 'تَدبِير';
 
   @override
@@ -2802,7 +2873,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get guideJourneyBody =>
-      'ضع خطة ختمة يتابعها موضع قراءتك تلقائياً، وراقب سلسلة أيامك وخريطة ما قرأت من المصحف.';
+      'ابدأ الختمة واستكملها من رحلتي. يُحفظ مكانها مستقلًا عن التصفح، ويعيدك البحث إلى المصحف العادي. اضبط الورد وتوزيعه من إعدادات الختمة.';
 
   @override
   String get guideRemindersTitle => 'الإشعارات';

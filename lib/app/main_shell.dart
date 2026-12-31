@@ -84,7 +84,11 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late ShellTab _tab = widget.initialTab ?? MainShell._lastTab;
+  late ShellTab _tab =
+      widget.initialTab ??
+      (UserDataStore.instance.featureState('normal_reader')['active'] == true
+          ? ShellTab.quran
+          : MainShell._lastTab);
   late final Set<ShellTab> _visited = {_tab};
 
   Timer? _updateTimer;
@@ -98,7 +102,13 @@ class _MainShellState extends State<MainShell>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        if (widget.initialTab != null) _rememberTab();
+        if (UserDataStore.instance.featureState('normal_reader')['active'] ==
+            true) {
+          unawaited(
+            UserDataStore.instance.saveReader(false, {'active': false}),
+          );
+        }
+        _rememberTab();
         unawaited(_runStartupFlow());
       }
     });
@@ -108,6 +118,12 @@ class _MainShellState extends State<MainShell>
   Future<void> _runStartupFlow() async {
     await _welcome();
     if (!mounted) return;
+    if (widget.initialTab == null &&
+        UserDataStore.instance.featureState('khatma_reader')['active'] ==
+            true &&
+        (ModalRoute.of(context)?.isCurrent ?? true)) {
+      unawaited(QuranScreen.openKhatma(Navigator.of(context)));
+    }
     _startupDone = true;
     _scheduleSilentUpdateCheck(const Duration(seconds: 3));
   }

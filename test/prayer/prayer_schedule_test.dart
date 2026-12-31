@@ -1,3 +1,6 @@
+import 'package:tadbeer/data/models/reading_journey.dart';
+import 'package:tadbeer/features/journey/portion_reminder.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:tadbeer/features/qibla/qibla_screen.dart';
@@ -23,6 +26,30 @@ void main() {
     PrayerMethod.ummAlQura,
   );
 
+  test(
+    'khatma notices follow selected prayers by ten minutes independently',
+    () {
+      final day = DateTime.utc(2026, 10, 12);
+      final journey = const ReadingJourney().startPlan(30, day);
+      final settings = riyadh.copyWith(notificationsEnabled: false);
+      expect(prayerPortions(journey, settings, day, days: 1), isEmpty);
+      final active = journey.configure(
+        catchUp: false,
+        weights: [0, 1, 0, 0, 0],
+        alerts: true,
+      );
+      final notice = prayerPortions(active, settings, day, days: 1).single;
+      expect(notice.$1, PrayerSlot.dhuhr);
+      expect(
+        notice.$2,
+        PrayerSchedule.forDay(
+          settings,
+          day,
+        )[PrayerSlot.dhuhr]!.add(const Duration(minutes: 10)),
+      );
+      expect(notice.$3, 21);
+    },
+  );
   test(
     'Riyadh matches the official calendar sample within city-level rounding',
     () {

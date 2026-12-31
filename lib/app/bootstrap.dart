@@ -14,6 +14,7 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import '../data/quran/quran_repository.dart';
 import '../data/storage/user_data_store.dart';
 import '../features/audio/desktop_player.dart';
+import '../features/quran/screens/quran_screen.dart';
 import '../features/audio/quran_audio.dart';
 import '../features/audio/recitation_handler.dart';
 import '../features/duas/data/adhkar_repository.dart';
@@ -117,6 +118,11 @@ void _openFromReminder(String? payload) {
         ),
       ),
     );
+    return;
+  }
+  if (payload == 'khatma_resume') {
+    final nav = MainShell.showFromOutside(ShellTab.quran);
+    if (nav != null) unawaited(QuranScreen.openKhatma(nav));
     return;
   }
   if (payload == 'quran_resume') {

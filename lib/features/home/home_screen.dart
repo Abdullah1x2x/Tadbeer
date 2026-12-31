@@ -513,7 +513,7 @@ class _ReadingJourneyCard extends StatelessWidget {
                       ? l10n.startKhatmaTitle
                       : l10n.pagesOfTarget(
                           journey.portionPagesOn(now),
-                          plan.pagesPerDay,
+                          plan.target(now),
                         ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
