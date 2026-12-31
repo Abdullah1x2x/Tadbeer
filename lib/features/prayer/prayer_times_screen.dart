@@ -11,6 +11,7 @@ import '../../core/theme/theme.dart';
 import '../../data/storage/user_data_store.dart';
 import '../onboarding/tour/section_guide.dart';
 import '../qibla/qibla_location.dart';
+import '../qibla/qibla_screen.dart';
 import '../reminders/local_reminder_service.dart';
 import 'prayer_schedule.dart';
 
@@ -190,7 +191,7 @@ class HomePrayerStrip extends StatelessWidget {
                       ),
                       if (next != null) ...[
                         const SizedBox(width: 8),
-                        Flexible(
+                        Expanded(
                           child: Text(
                             _compactRemaining(l10n, now, next.$2),
                             style: textTheme.labelMedium,
@@ -369,7 +370,16 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.prayerTimes),
-          actions: const [GuideButton(topic: GuideTopic.prayerTimes)],
+          actions: [
+            IconButton(
+              tooltip: l10n.qibla,
+              icon: const Icon(AppIcons.compass),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const QiblaScreen()),
+              ),
+            ),
+            const GuideButton(topic: GuideTopic.prayerTimes),
+          ],
         ),
         body: _PrayerClock(
           builder: (context, now) {

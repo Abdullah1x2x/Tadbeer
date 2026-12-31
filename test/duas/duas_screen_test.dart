@@ -55,6 +55,11 @@ void main() {
         expect(find.text('أدعية من القرآن'), findsOneWidget);
         expect(find.text('٩١ دعاء'), findsOneWidget);
 
+        double top(String title) => tester.getTopLeft(find.text(title)).dy;
+        final ahlulbayt = top('أدعية مأثورة عن أهل البيت');
+        expect(top('أدعية من القرآن'), lessThan(ahlulbayt));
+        expect(ahlulbayt, lessThan(top('أذكار الصباح والمساء')));
+
         // Other sections remain present
         expect(find.text('أدعية من السنة النبوية'), findsOneWidget);
         expect(find.text('أذكار الصباح والمساء'), findsOneWidget);
@@ -69,8 +74,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final cardTitles = [
-        'أذكار الصباح والمساء',
         'أدعية مأثورة عن أهل البيت',
+        'أذكار الصباح والمساء',
         'أدعية من السنة النبوية',
         'جوامع الدعاء والرجاء',
       ];

@@ -741,9 +741,9 @@ void main() {
       await tester.pumpWidget(const TadbeerApp());
       await tester.pumpAndSettle();
 
-      // Istighfar lives in its bar tab; the books stay on Home.
+      // Istighfar lives in its bar tab; books live in More.
       expect(find.text('استغفار وتسبيح'), findsNothing);
-      expect(find.text('كتب وملازم'), findsOneWidget);
+      expect(find.text('كتب وملازم'), findsNothing);
 
       await tester.tap(find.byTooltip('الاستغفار'));
       await tester.pumpAndSettle();
@@ -771,7 +771,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
 
-      // Scroll down to see 'كتب وملازم' and tap it
+      await tester.tap(find.byTooltip('المزيد'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('كتب وملازم'));
       await tester.pumpAndSettle();
 

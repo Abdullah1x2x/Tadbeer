@@ -445,7 +445,7 @@ void main() {
       },
     );
 
-    testWidgets('HomeScreen prominent search bar navigates to SearchScreen', (
+    testWidgets('HomeScreen search icon navigates to SearchScreen', (
       WidgetTester tester,
     ) async {
       await tester.runAsync(() async {
@@ -459,41 +459,34 @@ void main() {
       await tester.pumpWidget(buildTestWidget(const HomeScreen()));
       await tester.pumpAndSettle();
 
-      // Prominent search entry bar is rendered
-      final searchBarFinder = find.text(
-        'ابحث في القرآن، الملاحظات، التدبر، والمزيد...',
-      );
-      expect(searchBarFinder, findsOneWidget);
-
-      // Tap global search bar
-      await tester.tap(searchBarFinder);
+      await tester.tap(find.byTooltip('البحث'));
       await tester.pumpAndSettle();
 
       // Navigated to SearchScreen
       expect(find.byType(SearchScreen), findsOneWidget);
     });
 
-    testWidgets('HomeScreen top bar does not render search button', (
+    testWidgets('HomeScreen only shows the compact search icon', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(buildTestWidget(const HomeScreen()));
       await tester.pumpAndSettle();
 
-      // Top bar search button was removed per user request
-      final topBarSearchFinder = find.byTooltip('البحث');
-      expect(topBarSearchFinder, findsNothing);
+      expect(find.byIcon(AppIcons.magnifyingGlass), findsOneWidget);
+      expect(find.byIcon(AppIcons.slidersHorizontal), findsNothing);
+      expect(
+        find.text('ابحث في القرآن، الملاحظات، التدبر، والمزيد...'),
+        findsNothing,
+      );
     });
 
-    testWidgets('HomeScreen tune filter icon opens filter bottom sheet', (
+    testWidgets('HomeScreen search long press opens filter bottom sheet', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(buildTestWidget(const HomeScreen()));
       await tester.pumpAndSettle();
 
-      final tuneIconFinder = find.byIcon(AppIcons.slidersHorizontal);
-      expect(tuneIconFinder, findsOneWidget);
-
-      await tester.tap(tuneIconFinder);
+      await tester.longPress(find.byTooltip('البحث'));
       await tester.pumpAndSettle();
 
       // Bottom sheet with title is displayed

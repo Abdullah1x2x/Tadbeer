@@ -17,7 +17,7 @@ import '../../../core/design_system/ornaments.dart';
 import '../../onboarding/tour/section_guide.dart';
 import '../../quran/qcf/qcf_page_body.dart';
 
-/// تبويب الأدعية: أدعية القرآن، وأذكار الصباح والمساء، وأدعية أهل البيت، وأدعية
+/// تبويب الأدعية: أدعية القرآن، وأدعية أهل البيت، وأذكار الصباح والمساء، وأدعية
 /// السنة، وجوامع الدعاء.
 class DuasScreen extends StatelessWidget {
   const DuasScreen({super.key});
@@ -147,29 +147,7 @@ class DuasScreen extends StatelessWidget {
 
                 const SizedBox(height: 12),
 
-                // ٢. أذكار الصباح والمساء.
-                _DuaCategoryCard(
-                  icon: AppIcons.sun,
-                  title: l10n.morningEveningAdhkarTitle,
-                  subtitle: l10n.morningEveningAdhkarSubtitle,
-                  countBadge: l10n.adhkarCountBadge(
-                    isArabic
-                        ? ArabicSearchNormalizer.toArabicDigits(totalAdhkar)
-                        : totalAdhkar,
-                  ),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const MorningEveningAdhkarScreen(),
-                      ),
-                    );
-                  },
-                ),
-
-                const SizedBox(height: 12),
-
-                // ٣. أدعية أهل البيت.
+                // ٢. أدعية أهل البيت.
                 _DuaCategoryCard(
                   icon: FlutterIslamicIcons.prayer,
                   title: l10n.ahlulbaytDuasTitle,
@@ -186,6 +164,28 @@ class DuasScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (_) => const AhlulbaytDuasScreen(),
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 12),
+
+                // ٣. أذكار الصباح والمساء.
+                _DuaCategoryCard(
+                  icon: AppIcons.sun,
+                  title: l10n.morningEveningAdhkarTitle,
+                  subtitle: l10n.morningEveningAdhkarSubtitle,
+                  countBadge: l10n.adhkarCountBadge(
+                    isArabic
+                        ? ArabicSearchNormalizer.toArabicDigits(totalAdhkar)
+                        : totalAdhkar,
+                  ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MorningEveningAdhkarScreen(),
                       ),
                     );
                   },

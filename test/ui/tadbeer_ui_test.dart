@@ -145,7 +145,7 @@ void main() {
 
       // Check Main Sections (only the selected tab shows its name in the bar)
       expect(find.text('المصحف'), findsOneWidget);
-      expect(find.text('الملاحظات'), findsOneWidget);
+      expect(find.text('الملاحظات'), findsNothing);
 
       // The floating bar puts the main sections side by side; icon-only
       // items stay reachable through their tooltips.
@@ -313,7 +313,9 @@ void main() {
       await tester.pumpWidget(const TadbeerApp());
       await tester.pumpAndSettle();
 
-      // Open Notes from Home
+      // Open Notes from More
+      await tester.tap(find.byTooltip('المزيد'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('الملاحظات'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('الملاحظات'));
@@ -396,11 +398,11 @@ void main() {
         expect(find.byType(HomeScreen), findsOneWidget);
         // Only the selected tab (Home) shows its name in the bar.
         expect(find.text('المصحف'), findsOneWidget);
-        expect(find.text('وقفاتي'), findsOneWidget);
-        expect(find.text('الملاحظات'), findsOneWidget);
-        // Ayah links sit with the shortcuts; word meanings has been completely removed.
+        expect(find.text('وقفاتي'), findsNothing);
+        expect(find.text('الملاحظات'), findsNothing);
+        // Secondary tools are absent from Home.
         expect(find.text('معاني الكلمات'), findsNothing);
-        expect(find.text('روابط الآيات'), findsOneWidget);
+        expect(find.text('روابط الآيات'), findsNothing);
         expect(tester.takeException(), isNull);
 
         // Secondary tools live in the "More" tab.

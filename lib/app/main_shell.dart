@@ -6,6 +6,7 @@ import 'package:flutter_islamic_icons/flutter_islamic_icons.dart';
 
 import '../core/design_system/design_system.dart';
 import '../core/motion/app_motion.dart';
+import '../data/storage/user_data_store.dart';
 import '../features/duas/screens/duas_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/more/more_screen.dart';
@@ -28,9 +29,16 @@ enum ShellTab { home, quran, tasbeeh, duas, more }
 /// كل تبويب يُبنى عند أول زيارة ثم يُحفظ بحالته. ويختفي الشريط أثناء قراءة
 /// المصحف، ويعود بالنقر على الصفحة.
 class MainShell extends StatefulWidget {
-  final ShellTab initialTab;
+  final ShellTab? initialTab;
 
-  const MainShell({super.key, this.initialTab = ShellTab.home});
+  const MainShell({super.key, this.initialTab});
+
+  static const _locationKey = 'last_screen';
+
+  static ShellTab get _lastTab {
+    final name = UserDataStore.instance.featureState(_locationKey)['tab'];
+    return ShellTab.values.asNameMap()[name] ?? ShellTab.home;
+  }
 
   /// هل الهيكل معروض الآن؛ لا يكون كذلك أثناء شاشة الترحيب.
   static bool get isMounted => _mountedCount > 0;
@@ -76,8 +84,8 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late ShellTab _tab = widget.initialTab;
-  late final Set<ShellTab> _visited = {widget.initialTab};
+  late ShellTab _tab = widget.initialTab ?? MainShell._lastTab;
+  late final Set<ShellTab> _visited = {_tab};
 
   Timer? _updateTimer;
   bool _startupDone = false;
@@ -90,6 +98,7 @@ class _MainShellState extends State<MainShell>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        if (widget.initialTab != null) _rememberTab();
         unawaited(_runStartupFlow());
       }
     });
@@ -191,6 +200,16 @@ class _MainShellState extends State<MainShell>
     }
   }
 
+  // قد يُنهي النظام التطبيق دون إشعار، فنحفظ عند الانتقال نفسه.
+  void _rememberTab() {
+    if (_tab == MainShell._lastTab) return;
+    unawaited(
+      UserDataStore.instance.saveFeatureState(MainShell._locationKey, {
+        'tab': _tab.name,
+      }),
+    );
+  }
+
   void _select(ShellTab tab) {
     if (tab == _tab) return;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
@@ -202,6 +221,7 @@ class _MainShellState extends State<MainShell>
       _tab = tab;
       _visited.add(tab);
     });
+    _rememberTab();
     if (AppMotion.shouldAnimate(context)) {
       _switch.forward(from: 0);
     } else {

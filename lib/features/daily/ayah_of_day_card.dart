@@ -764,7 +764,7 @@ class _FittedVerse extends StatelessWidget {
   const _FittedVerse({required this.looks, required this.shown});
 
   /// أكبر حجم للآية.
-  static const maxSize = 24.0;
+  static const maxSize = 32.0;
 
   /// أصغر حجم للآية.
   static const minSize = 17.0;

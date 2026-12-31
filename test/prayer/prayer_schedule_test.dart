@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:tadbeer/features/qibla/qibla_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tadbeer/app/localization.dart';
 import 'package:tadbeer/data/storage/user_data_store.dart';
@@ -380,6 +382,28 @@ void main() {
     expect(PrayerPreferences.read()!.notificationsEnabled, isFalse);
     expect(tester.widget<SwitchListTile>(master).value, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('prayer times opens the compass even before choosing a city', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('hemanthraj/flutter_compass'),
+      (call) async => null,
+    );
+    await tester.pumpWidget(
+      AppLocalizationScope(
+        currentLanguage: AppLanguage.arabic,
+        strings: AppStrings(AppLanguage.arabic),
+        onLanguageChanged: (_) {},
+        child: const MaterialApp(home: PrayerTimesScreen()),
+      ),
+    );
+    await tester.tap(find.byTooltip('اتجاه القبلة'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(QiblaScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the home strip opens the schedule for the saved city', (

@@ -21,7 +21,7 @@ class ContinueCard extends StatelessWidget {
   /// كم نشاطاً من الأحدث تعرض.
   final int limit;
 
-  /// المسافة تحتها حين تظهر.
+  /// المسافة فوقها حين تظهر.
   final double gap;
 
   @override
@@ -38,7 +38,7 @@ class ContinueCard extends StatelessWidget {
         if (items.isEmpty) return const SizedBox.shrink();
         final single = limit == 1;
         return Card(
-          margin: EdgeInsetsDirectional.only(bottom: gap),
+          margin: EdgeInsetsDirectional.only(top: gap),
           child: Padding(
             // البطاقة ذات السطر الواحد تضع اسمها في سطرها بدل عنوان، لتبقى
             // بارتفاع سطر.
@@ -100,7 +100,10 @@ class ContinueCard extends StatelessWidget {
   }
 
   /// صف النشاط المحفوظ، أو null إن لم يعد موجوداً.
-  _Entry? _resolve(BuildContext context, LastActivity a) {
+  static bool hasActivity(BuildContext context) =>
+      LastActivityStore.recent().any((item) => _resolve(context, item) != null);
+
+  static _Entry? _resolve(BuildContext context, LastActivity a) {
     final l10n = context.l10n;
     switch (a.kind) {
       case ActivityKind.adhkar:

@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tadbeer/app/localization.dart';
 import 'package:tadbeer/core/theme/theme.dart';
 import 'package:tadbeer/data/storage/user_data_store.dart';
-import 'package:tadbeer/features/home/home_screen.dart';
+import 'package:tadbeer/features/more/more_screen.dart';
 import 'package:tadbeer/data/quran/quran_repository.dart';
 import 'package:tadbeer/features/tadbeer/commitment_card.dart';
 import 'package:tadbeer/features/tadbeer/my_reflections_screen.dart';
@@ -137,7 +137,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the home tile opens my reflections', (tester) async {
+  testWidgets('the More tile opens my reflections', (tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -148,7 +148,7 @@ void main() {
         onLanguageChanged: (_) {},
         child: MaterialApp(
           theme: AppTheme.lightTheme,
-          home: const HomeScreen(),
+          home: const MoreScreen(),
         ),
       ),
     );

@@ -161,6 +161,7 @@ class FuturisticIconButton extends StatelessWidget {
   final String tooltip;
 
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   /// ضلع الزر.
   final double size;
@@ -179,6 +180,7 @@ class FuturisticIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
+    this.onLongPress,
     this.size = 42,
     this.iconSize = 20,
     this.iconColor,
@@ -208,6 +210,7 @@ class FuturisticIconButton extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
+            onLongPress: isEnabled ? onLongPress : null,
             onTap: isEnabled
                 ? () {
                     HapticFeedback.selectionClick();

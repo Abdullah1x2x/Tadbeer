@@ -7,19 +7,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tadbeer/app/localization.dart';
 import 'package:tadbeer/core/design_system/fit_screen.dart';
+import 'package:tadbeer/core/design_system/futuristic_card.dart';
 import 'package:tadbeer/core/theme/theme.dart';
 import 'package:tadbeer/data/storage/user_data_store.dart';
 import 'package:tadbeer/features/continue/last_activity.dart';
 import 'package:tadbeer/features/daily/ayah_of_day_card.dart';
 import 'package:tadbeer/features/home/home_screen.dart';
+import 'package:tadbeer/features/prayer/prayer_times_screen.dart';
 import 'package:tadbeer/features/journey/journey_screen.dart';
 import 'package:tadbeer/data/quran/quran_repository.dart';
 import 'package:tadbeer/features/quran/qcf/qcf_ayah_text.dart';
 import 'package:tadbeer/features/quran/qcf/qcf_page_body.dart';
 import 'package:tadbeer/features/quran/screens/quran_screen.dart';
 
-/// The Home page fits the screen without scrolling, and its Mushaf card
-/// opens the Mushaf or the reading journey depending on where it is tapped.
+/// The Home page fits the screen without scrolling, and the Mushaf and
+/// journey cards have separate tap targets.
 void main() {
   late Directory tempDir;
 
@@ -170,18 +172,20 @@ void main() {
           expect(extent(tester), 0, reason: 'the page is not scaled down');
         }
 
-        // Every part is on screen, the last one included.
-        if (extent(tester) == 0) {
-          for (final text in [
-            'المصحف',
-            'وقفاتي',
-            'روابط الآيات',
-            'كتب وملازم',
-          ]) {
-            final rect = tester.getRect(find.text(text));
-            expect(rect.bottom, lessThanOrEqualTo(entry.value.height));
-          }
+        for (final label in [
+          'وقفاتي',
+          'الملاحظات',
+          'روابط الآيات',
+          'كتب وملازم',
+        ]) {
+          expect(find.text(label), findsNothing);
         }
+        expect(
+          tester.getRect(find.text('المصحف')).bottom,
+          lessThanOrEqualTo(entry.value.height),
+        );
+        expect(find.byType(HomePrayerStrip), findsOneWidget);
+        expect(find.byTooltip('اتجاه القبلة'), findsNothing);
         if (busy) {
           expect(find.text('أكمل من حيث توقفت · الأذكار'), findsOneWidget);
           expect(find.textContaining('أقرأ آية الكرسي'), findsOneWidget);
@@ -198,6 +202,40 @@ void main() {
       });
     }
   }
+
+  testWidgets('gaps adapt to height and the optional resume card', (
+    tester,
+  ) async {
+    await tester.runAsync(() => openStore());
+    Rect card(String text) => tester.getRect(
+      find.ancestor(of: find.text(text), matching: find.byType(FuturisticCard)),
+    );
+    double gap() => card('رحلتي مع القرآن').top - card('المصحف').bottom;
+    await pumpHome(tester, const Size(390, 560));
+    final shortGap = gap();
+    await pumpHome(tester, const Size(390, 790));
+    final tallGap = gap();
+    expect(tallGap, greaterThan(shortGap));
+    final bottom = card('رحلتي مع القرآن').bottom;
+    expect(790 - bottom, lessThan(tallGap));
+    await tester.runAsync(
+      () => LastActivityStore.record(
+        ActivityKind.adhkar,
+        ref: 'morning',
+        title: 'morning',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(gap(), lessThan(tallGap));
+    final resume = tester.getRect(
+      find.ancestor(
+        of: find.text('أكمل من حيث توقفت · الأذكار'),
+        matching: find.byType(Card),
+      ),
+    );
+    expect(resume.bottom, closeTo(bottom, 3));
+    expect(resume.top, closeTo(card('رحلتي مع القرآن').bottom, 1));
+  });
 
   testWidgets('a very short screen shrinks rather than crush the cards', (
     tester,
@@ -230,7 +268,7 @@ void main() {
     expectVerseWhole(tester);
   });
 
-  testWidgets('the Mushaf part of the card opens the Mushaf', (tester) async {
+  testWidgets('the Mushaf card opens the Mushaf', (tester) async {
     await tester.runAsync(() => openStore());
     await pumpHome(tester, const Size(393, 770));
     await tester.tap(find.textContaining('سورة الفاتحة'));
@@ -239,10 +277,22 @@ void main() {
     expect(find.byType(JourneyScreen), findsNothing);
   });
 
-  testWidgets('the journey line of the card opens my journey', (tester) async {
+  testWidgets('the separate journey card opens my journey', (tester) async {
     await tester.runAsync(() => openStore());
     await pumpHome(tester, const Size(393, 770));
-    await tester.tap(find.textContaining('رحلتي مع القرآن'));
+    final journey = find.text('رحلتي مع القرآن');
+    final mushaf = find.text('المصحف');
+    for (final card in [journey, mushaf]) {
+      expect(
+        find.ancestor(of: card, matching: find.byType(FuturisticCard)),
+        findsOneWidget,
+      );
+    }
+    Rect bounds(Finder label) => tester.getRect(
+      find.ancestor(of: label, matching: find.byType(FuturisticCard)),
+    );
+    expect(bounds(journey).top, greaterThan(bounds(mushaf).bottom));
+    await tester.tap(journey);
     await tester.pumpAndSettle();
     expect(find.byType(JourneyScreen), findsOneWidget);
     expect(find.byType(QuranScreen), findsNothing);

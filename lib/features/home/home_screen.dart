@@ -8,8 +8,6 @@ import '../../core/theme/theme.dart';
 import '../../core/design_system/design_system.dart';
 import '../../data/storage/user_data_store.dart';
 import '../../core/utils/arabic_search_normalizer.dart';
-import '../ayah_links/screens/ayah_links_screen.dart';
-import '../books/screens/books_screen.dart';
 import '../continue/continue_card.dart';
 import '../daily/ayah_of_day_card.dart';
 import '../prayer/prayer_times_screen.dart';
@@ -17,27 +15,26 @@ import '../journey/journey_screen.dart';
 
 import 'package:flutter_islamic_icons/flutter_islamic_icons.dart';
 
-import '../notes/notes_screen.dart';
 import '../onboarding/tour/home_walkthrough.dart';
 import '../tadbeer/commitment_card.dart';
-import '../tadbeer/my_reflections_screen.dart';
 import '../../data/quran/quran_repository.dart';
 import '../quran/screens/quran_screen.dart';
 import '../search/search_provider.dart';
 import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
-import '../qibla/qibla_screen.dart';
 import '../../core/design_system/app_icons.dart';
 
 /// الشاشة الرئيسية.
-///
-/// من الأعلى: آية اليوم، وما التزم به القارئ، والمصحف مع رحلة القراءة، وآخر ما
-/// توقف عنده، ووقفاته وملاحظاته والكتب. وما سوى ذلك في الشريط أو «المزيد».
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: UserDataStore.instance,
+    builder: (context, _) => _buildHome(context),
+  );
+
+  Widget _buildHome(BuildContext context) {
     final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -49,15 +46,22 @@ class HomeScreen extends StatelessWidget {
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final h = constraints.maxHeight;
-                final isCompact = h < 740;
-                final isVeryCompact = h < 640;
-
-                final paddingH = isVeryCompact
-                    ? 14.0
-                    : (isCompact ? 18.0 : 20.0);
-                final paddingV = isVeryCompact ? 4.0 : 8.0;
-                final gap = isVeryCompact ? 3.0 : (isCompact ? 6.0 : 7.0);
+                // نحجز ارتفاع البطاقات الاختيارية قبل توزيع الفراغ، وتبقى
+                // المساحة الزائدة للآية بدلاً من توسيع الفواصل بلا حد.
+                final available =
+                    constraints.maxHeight -
+                    (ContinueCard.hasActivity(context) ? 68 : 0) -
+                    (UserDataStore.instance.pendingCommitment() != null
+                        ? 140
+                        : 0);
+                final isCompact = available < 720;
+                final isVeryCompact = available < 590;
+                final paddingH = (constraints.maxWidth * .045).clamp(
+                  12.0,
+                  22.0,
+                );
+                final gap = ((available - 390) / 32).clamp(7.0, 14.0);
+                final paddingV = gap * .8;
 
                 // الصفحة بقدر الشاشة ولا تُمرّر: بطاقة الآية تأخذ ما تتركه
                 // البطاقات الأخرى. وإن قلّ ذلك عن أطول آية اليوم (شاشة قصيرة
@@ -80,17 +84,6 @@ class HomeScreen extends StatelessWidget {
                             isCompact: isCompact,
                             isVeryCompact: isVeryCompact,
                           ),
-                          SizedBox(height: gap * 0.6),
-                          KeyedSubtree(
-                            key: HomeWalkthrough.searchBar,
-                            child: _buildGlobalSearchBar(
-                              context,
-                              l10n,
-                              isDark,
-                              isCompact: isCompact,
-                              isVeryCompact: isVeryCompact,
-                            ),
-                          ),
                           SizedBox(height: gap),
                           HomePrayerStrip(key: HomeWalkthrough.prayerCard),
                           SizedBox(height: gap),
@@ -106,47 +99,45 @@ class HomeScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          SizedBox(height: gap),
+                          // يبرز ظل بطاقة الآية أسفلها.
+                          SizedBox(height: gap + 5),
 
                           // سؤال عمّا التزم به القارئ في وقفة سابقة.
                           CommitmentCard(gap: gap),
 
                           // المصحف ورحلة القراءة.
-                          _QuranHeroCard(
+                          Column(
                             key: HomeWalkthrough.quranCard,
-                            onTap: () {
-                              if (MainShell.selectTab(
-                                context,
-                                ShellTab.quran,
-                              )) {
-                                return;
-                              }
-                              final pos =
-                                  UserDataStore.instance.readingPosition;
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      QuranScreen(initialPage: pos.page),
-                                ),
-                              );
-                            },
-                            isCompact: isCompact,
-                            isVeryCompact: isVeryCompact,
-                          ),
-                          SizedBox(height: gap),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _QuranHeroCard(
+                                onTap: () {
+                                  if (MainShell.selectTab(
+                                    context,
+                                    ShellTab.quran,
+                                  )) {
+                                    return;
+                                  }
+                                  final pos =
+                                      UserDataStore.instance.readingPosition;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          QuranScreen(initialPage: pos.page),
+                                    ),
+                                  );
+                                },
+                                isCompact: isCompact,
+                                isVeryCompact: isVeryCompact,
+                              ),
+                              SizedBox(height: gap),
 
+                              _ReadingJourneyCard(isVeryCompact: isVeryCompact),
+                            ],
+                          ),
                           // آخر ما توقف عنده القارئ، ويختفي إن لم يوجد.
                           ContinueCard(limit: 1, gap: gap),
-
-                          // وقفاتي والملاحظات والكتب.
-                          _buildShortcuts(
-                            context,
-                            l10n,
-                            isDark,
-                            gap: gap,
-                            slim: isVeryCompact,
-                          ),
                         ],
                       ),
                     ),
@@ -160,7 +151,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  /// الشريط العلوي: اسم التطبيق وزر الإعدادات.
+  /// الشريط العلوي: اسم التطبيق والبحث والإعدادات.
   Widget _buildTopBar(
     BuildContext context,
     AppStrings l10n,
@@ -170,6 +161,17 @@ class HomeScreen extends StatelessWidget {
   }) {
     return Row(
       children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(11),
+          child: Image.asset(
+            'assets/icons/app_logo.png',
+            width: isVeryCompact ? 34 : 40,
+            height: isVeryCompact ? 34 : 40,
+            cacheWidth: 120,
+            excludeFromSemantics: true,
+          ),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             l10n.appName,
@@ -186,16 +188,16 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         FuturisticIconButton(
-          icon: AppIcons.compass,
-          tooltip: l10n.qibla,
+          key: HomeWalkthrough.searchBar,
+          onLongPress: () => _showSearchFilterSheet(context),
+          icon: AppIcons.magnifyingGlass,
+          tooltip: l10n.search,
           size: isVeryCompact ? 36 : (isCompact ? 40 : 42),
           iconSize: isVeryCompact ? 18 : (isCompact ? 19 : 20),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const QiblaScreen()),
-            );
-          },
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SearchScreen()),
+          ),
         ),
         const SizedBox(width: 8),
         FuturisticIconButton(
@@ -211,73 +213,6 @@ class HomeScreen extends StatelessWidget {
           },
         ),
       ],
-    );
-  }
-
-  /// شريط يفتح البحث الشامل، مع زر لاختيار نوع البحث.
-  Widget _buildGlobalSearchBar(
-    BuildContext context,
-    AppStrings l10n,
-    bool isDark, {
-    required bool isCompact,
-    required bool isVeryCompact,
-  }) {
-    final padV = isVeryCompact ? 8.0 : (isCompact ? 10.0 : 12.0);
-    final padH = isVeryCompact ? 12.0 : (isCompact ? 14.0 : 16.0);
-    final iconSize = isVeryCompact ? 19.0 : (isCompact ? 20.0 : 22.0);
-    final fontSize = isVeryCompact ? 12.5 : (isCompact ? 13.0 : 14.0);
-    final primaryColor = Theme.of(context).colorScheme.primary;
-
-    return FuturisticCard(
-      borderRadius: AppTokens.radiusLg,
-      padding: EdgeInsets.zero,
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const SearchScreen()),
-        );
-      },
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
-        child: Row(
-          children: [
-            Icon(AppIcons.magnifyingGlass, color: primaryColor, size: iconSize),
-            SizedBox(width: isVeryCompact ? 8 : 12),
-            Expanded(
-              child: Text(
-                l10n.searchGlobalPlaceholder,
-                style: TextStyle(
-                  fontFamily: 'Amiri',
-                  fontSize: fontSize,
-                  color: isDark
-                      ? AppColors.nightSubtitle
-                      : AppColors.daySubtitle,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Semantics(
-              button: true,
-              label: l10n.filterSearchTitle,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => _showSearchFilterSheet(context),
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppTokens.spaceXxs),
-                    child: Icon(
-                      AppIcons.slidersHorizontal,
-                      size: isVeryCompact ? 18 : 20,
-                      color: primaryColor.withValues(alpha: 0.85),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -392,86 +327,15 @@ class HomeScreen extends StatelessWidget {
       },
     );
   }
-
-  /// الاختصارات في صفّين: وقفاتي والملاحظات، ثم روابط الآيات والكتب.
-  Widget _buildShortcuts(
-    BuildContext context,
-    AppStrings l10n,
-    bool isDark, {
-    required double gap,
-    required bool slim,
-  }) {
-    void open(Widget screen) =>
-        Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
-    final gold = AppColors.accentGold(context);
-    final primary = AppColors.primary(context);
-    Widget pair(Widget a, Widget b) => Row(
-      children: [
-        Expanded(child: a),
-        SizedBox(width: gap),
-        Expanded(child: b),
-      ],
-    );
-    return Column(
-      children: [
-        pair(
-          // يعدّ وقفات القارئ أولاً بأول.
-          ListenableBuilder(
-            listenable: UserDataStore.instance,
-            builder: (context, _) {
-              final count = UserDataStore.instance.tadbeerItems.length;
-              return _ShortcutTile(
-                icon: AppIcons.flowerLotusFill,
-                title: l10n.myReflections,
-                count: count == 0 ? null : l10n.digits(count),
-                semanticsLabel: count == 0
-                    ? null
-                    : '${l10n.myReflections}، '
-                          '${l10n.reflectionsCount(count, l10n.digits(count))}',
-                accent: gold,
-                slim: slim,
-                onTap: () => open(const MyReflectionsScreen()),
-              );
-            },
-          ),
-          _ShortcutTile(
-            icon: AppIcons.notePencil,
-            title: l10n.notes,
-            accent: primary,
-            slim: slim,
-            onTap: () => open(const NotesScreen()),
-          ),
-        ),
-        SizedBox(height: gap * 0.5),
-        pair(
-          _ShortcutTile(
-            icon: AppIcons.graphFill,
-            title: l10n.ayahLinks,
-            accent: gold,
-            slim: slim,
-            onTap: () => open(const AyahLinksScreen()),
-          ),
-          _ShortcutTile(
-            icon: AppIcons.bookOpenTextFill,
-            title: l10n.booksAndBooklets,
-            accent: primary,
-            slim: slim,
-            onTap: () => open(const BooksScreen()),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
-/// بطاقة المصحف: السورة والصفحة الحالية ورحلة القراءة.
+/// بطاقة المصحف: السورة والصفحة الحالية.
 class _QuranHeroCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool isCompact;
   final bool isVeryCompact;
 
   const _QuranHeroCard({
-    super.key,
     required this.onTap,
     this.isCompact = false,
     this.isVeryCompact = false,
@@ -479,14 +343,6 @@ class _QuranHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // تتبع موضع القراءة وهو يتغير.
-    return ListenableBuilder(
-      listenable: UserDataStore.instance,
-      builder: (context, _) => _build(context),
-    );
-  }
-
-  Widget _build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pos = UserDataStore.instance.readingPosition;
     final surah = QuranRepository.instance.getSurah(pos.surahNumber);
@@ -511,114 +367,103 @@ class _QuranHeroCard extends StatelessWidget {
       accentColor: goldAccent,
       borderRadius: AppTokens.radiusXl,
       padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: badgeDim,
-                height: badgeDim,
-                decoration: BoxDecoration(
-                  color: AppColors.primary(context)
-                      .withValues(alpha: isDark ? 0.20 : 0.12),
-                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                  border: Border.all(
-                    color: goldAccent.withValues(alpha: isDark ? 0.45 : 0.35),
-                    width: AppTokens.borderRegular,
+          Container(
+            width: badgeDim,
+            height: badgeDim,
+            decoration: BoxDecoration(
+              color: AppColors.primary(context)
+                  .withValues(alpha: isDark ? 0.20 : 0.12),
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              border: Border.all(
+                color: goldAccent.withValues(alpha: isDark ? 0.45 : 0.35),
+                width: AppTokens.borderRegular,
+              ),
+              boxShadow: isDark
+                  ? [
+                      BoxShadow(
+                        color: goldAccent.withValues(alpha: 0.15),
+                        blurRadius: 8,
+                        spreadRadius: -2,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Icon(
+              FlutterIslamicIcons.quran2,
+              color: isDark ? goldAccent : AppColors.primary(context),
+              size: iconDim,
+            ),
+          ),
+          SizedBox(width: isVeryCompact ? 10 : 14),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        context.l10n.quran,
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: titleSize,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.lightTextPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.spaceXs),
+                      FuturisticBadge(
+                        label: UserDataStore.instance.readingNotStarted
+                            ? context.l10n.khatmaStartNow
+                            : context.l10n.resumeReading,
+                        color: goldAccent,
+                        showDot: true,
+                        isCompact: isVeryCompact,
+                      ),
+                    ],
                   ),
-                  boxShadow: isDark
-                      ? [
-                          BoxShadow(
-                            color: goldAccent.withValues(alpha: 0.15),
-                            blurRadius: 8,
-                            spreadRadius: -2,
-                          ),
-                        ]
-                      : null,
                 ),
-                child: Icon(
-                  FlutterIslamicIcons.quran2,
-                  color: isDark ? goldAccent : AppColors.primary(context),
-                  size: iconDim,
+                const SizedBox(height: 2),
+                Text(
+                  readingSubtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: subtitleSize,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
                 ),
-              ),
-              SizedBox(width: isVeryCompact ? 10 : 14),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            context.l10n.quran,
-                            style: TextStyle(
-                              fontFamily: 'Amiri',
-                              fontSize: titleSize,
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.lightTextPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: AppTokens.spaceXs),
-                          FuturisticBadge(
-                            label: UserDataStore.instance.readingNotStarted
-                                ? context.l10n.khatmaStartNow
-                                : context.l10n.resumeReading,
-                            color: goldAccent,
-                            showDot: true,
-                            isCompact: isVeryCompact,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      readingSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: subtitleSize,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              Icon(
-                AppIcons.caretLeft,
-                size: isVeryCompact ? 12 : 14,
-                color: goldAccent.withValues(alpha: 0.85),
-              ),
-            ],
+              ],
+            ),
           ),
-          Divider(
-            height: isVeryCompact ? 12 : 16,
-            color: goldAccent.withValues(alpha: 0.18),
+
+          Icon(
+            AppIcons.caretLeft,
+            size: isVeryCompact ? 12 : 14,
+            color: goldAccent.withValues(alpha: 0.85),
           ),
-          _ReadingJourneyRow(isVeryCompact: isVeryCompact),
         ],
       ),
     );
   }
 }
 
-/// سطر رحلة القراءة في بطاقة المصحف: السلسلة وورد اليوم وتقدّم الختمة، ويفتح
-/// «رحلتي».
-class _ReadingJourneyRow extends StatelessWidget {
+/// بطاقة رحلة القراءة، تعرض السلسلة وورد اليوم وتقدّم الختمة.
+class _ReadingJourneyCard extends StatelessWidget {
   final bool isVeryCompact;
 
-  const _ReadingJourneyRow({required this.isVeryCompact});
+  const _ReadingJourneyCard({required this.isVeryCompact});
 
   @override
   Widget build(BuildContext context) {
@@ -628,161 +473,91 @@ class _ReadingJourneyRow extends StatelessWidget {
     final plan = journey.plan;
     final streak = journey.streak(now);
     final secondary = AppColors.textSecondary(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+    final gold = AppColors.accentGold(context);
+    return FuturisticCard(
+      borderRadius: AppTokens.radiusXl,
+      padding: EdgeInsets.symmetric(
+        horizontal: isVeryCompact ? 12 : 16,
+        vertical: isVeryCompact ? 7 : 10,
+      ),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const JourneyScreen()),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          children: [
-            Semantics(
-              label: '${l10n.digits(streak)} ${l10n.streakDays}',
-              excludeSemantics: true,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    AppIcons.fire,
-                    color: const Color(0xFFE07A3F),
-                    size: isVeryCompact ? 17 : 19,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    l10n.digits(streak),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
+      child: Row(
+        children: [
+          Container(
+            width: isVeryCompact ? 36 : 42,
+            height: isVeryCompact ? 36 : 42,
+            decoration: BoxDecoration(
+              color: gold.withValues(alpha: .13),
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    plan == null
-                        ? '${l10n.myJourney} · ${l10n.startKhatmaTitle}'
-                        : '${l10n.myJourney} · ${l10n.pagesOfTarget(journey.portionPagesOn(now), plan.pagesPerDay)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: secondary),
-                  ),
-                  if (plan != null) ...[
-                    const SizedBox(height: 5),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: plan.progress,
-                        minHeight: 4,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(AppIcons.chartLineUp, size: 16, color: secondary),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// اختصار صغير: أيقونة واسم، وعدد إن وُجد.
-class _ShortcutTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Color accent;
-  final VoidCallback onTap;
-
-  /// عدد صغير بجانب الأيقونة، كعدد الوقفات.
-  final String? count;
-
-  /// ما يقوله قارئ الشاشة حين يختلف عن [title].
-  final String? semanticsLabel;
-
-  /// أيقونة بلا خلفية وحشوة أقل، للشاشات القصيرة.
-  final bool slim;
-
-  const _ShortcutTile({
-    required this.icon,
-    required this.title,
-    required this.accent,
-    required this.onTap,
-    this.count,
-    this.semanticsLabel,
-    this.slim = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Semantics(
-      button: true,
-      label: semanticsLabel ?? title,
-      excludeSemantics: true,
-      child: FuturisticCard(
-        onTap: onTap,
-        accentColor: accent,
-        borderRadius: AppTokens.radiusLg,
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: slim ? 5 : 6),
-        // الأيقونة بجانب الاسم، ليتسع الصف لاختصارين.
-        child: Row(
-          children: [
-            Row(
+            child: Icon(AppIcons.chartLineUp, size: 21, color: gold),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // في الشاشة القصيرة تترك الأيقونة المجردة مكاناً للاسم.
-                if (slim)
-                  Icon(icon, color: accent, size: 18)
-                else
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.20 : 0.12),
-                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                    ),
-                    child: Icon(icon, color: accent, size: 16),
+                Text(
+                  l10n.myJourney,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: isVeryCompact ? 13 : 14,
                   ),
-                if (count != null) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    count!,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: accent,
+                ),
+                Text(
+                  plan == null
+                      ? l10n.startKhatmaTitle
+                      : l10n.pagesOfTarget(
+                          journey.portionPagesOn(now),
+                          plan.pagesPerDay,
+                        ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: secondary),
+                ),
+                if (plan != null) ...[
+                  const SizedBox(height: 5),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: plan.progress,
+                      minHeight: 4,
                     ),
                   ),
                 ],
               ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Amiri',
-                  fontSize: slim ? 13.5 : 14.5,
-                  fontWeight: FontWeight.bold,
-                  color: isDark
-                      ? AppColors.darkTextPrimary
-                      : AppColors.lightTextPrimary,
+          ),
+          const SizedBox(width: 8),
+          Semantics(
+            label: '${l10n.digits(streak)} ${l10n.streakDays}',
+            excludeSemantics: true,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  AppIcons.fire,
+                  color: const Color(0xFFE07A3F),
+                  size: isVeryCompact ? 17 : 19,
                 ),
-              ),
+                const SizedBox(width: 4),
+                Text(
+                  l10n.digits(streak),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 10),
+          Icon(AppIcons.caretLeft, size: 14, color: gold),
+        ],
       ),
     );
   }

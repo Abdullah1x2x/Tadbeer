@@ -34,8 +34,18 @@ void main() {
       final morning = AdhkarRepository.morningAdhkar;
       final evening = AdhkarRepository.eveningAdhkar;
 
-      expect(morning.length, greaterThanOrEqualTo(10));
-      expect(evening.length, greaterThanOrEqualTo(10));
+      expect(morning, hasLength(10));
+      expect(evening, hasLength(9));
+      expect(
+        morning.map((item) => item.id),
+        isNot(contains('m_radiytu_billah')),
+      );
+      expect(
+        evening.map((item) => item.id),
+        isNot(contains('e_radiytu_billah')),
+      );
+      expect(morning[6].id, 'm_hasbiyallah');
+      expect(evening[7].id, 'e_hasbiyallah');
 
       // Check Sayyidah Fatimah Al-Zahra's supplication
       final zahraDhikr = morning.firstWhere((d) => d.id == 'm_zahra_dua');
