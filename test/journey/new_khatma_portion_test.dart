@@ -66,7 +66,12 @@ void main() {
     () {
       final plan = const ReadingJourney().startPlan(30, morning);
       final later = morning.add(const Duration(days: 3));
-      expect(plan.plan!.target(later), 21);
+      final kept = plan.configure(
+        catchUp: false,
+        weights: const [],
+        alerts: false,
+      );
+      expect(kept.plan!.target(later), 21);
       final adjusted = plan.configure(
         catchUp: true,
         weights: [2, 0, 1, 1, 1],
@@ -105,5 +110,38 @@ void main() {
     expect(log['days'], 2);
     expect(log['seconds'], 85);
     expect(log['pages'], 3);
+  });
+
+  test('a new khatma spreads missed pages and shows them apart', () {
+    var j = const ReadingJourney().startPlan(30, morning);
+    expect(j.plan!.catchUp, isTrue);
+    expect(j.plan!.missed(morning), 0);
+    j = readPages(j, [for (var p = 1; p <= 6; p++) p], morning);
+    // The rest of today's portion is not missed until the day ends.
+    expect(j.plan!.missed(evening), 0);
+
+    expect(j.plan!.missed(tomorrow), 15);
+    expect(j.plan!.target(tomorrow), 21);
+    expect(j.plan!.onTime(tomorrow), isTrue);
+    // The day's own portion comes first; only what is beyond it catches up.
+    j = readPages(j, [for (var p = 7; p <= 27; p++) p], tomorrow);
+    expect(j.plan!.missed(tomorrow), 15);
+    j = readPages(j, [for (var p = 28; p <= 32; p++) p], tomorrow);
+    expect(j.plan!.missed(tomorrow), 10);
+    expect(j.plan!.missed(tomorrow.add(const Duration(days: 1))), 10);
+  });
+
+  test('without catching up a late khatma no longer ends on time', () {
+    final j = const ReadingJourney().startPlan(30, morning);
+    final late = morning.add(const Duration(days: 10));
+    // 604 pages over the 20 days left.
+    expect(j.plan!.target(late), 31);
+    expect(j.plan!.onTime(late), isTrue);
+    final kept = j
+        .configure(catchUp: false, weights: const [], alerts: false)
+        .plan!;
+    expect(kept.target(late), 21);
+    expect(kept.onTime(late), isFalse);
+    expect(kept.missed(late), 210);
   });
 }

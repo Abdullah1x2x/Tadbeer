@@ -121,6 +121,26 @@ class KhatmaPlan {
   int expectedPagesBefore(DateTime now) =>
       (pagesPerDay * (dayNumber(now) - 1)).clamp(0, totalPages);
 
+  /// ما فات من ورد الأيام السابقة في [now]. لا تُنقصه قراءة ورد اليوم، بل ما
+  /// زاد عليه.
+  int missed(DateTime now) {
+    final today = advancedOn(now);
+    final extra = math.max(0, today - target(now));
+    return math.max(0, expectedPagesBefore(now) - (advanced - today) - extra);
+  }
+
+  /// هل تكفي قراءة ورد اليوم كل يوم للختم في الموعد.
+  bool onTime(DateTime now) {
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final end = DateTime.utc(
+      startDate.year,
+      startDate.month,
+      startDate.day + days,
+    );
+    final left = totalPages - advanced + advancedOn(now);
+    return target(now) * end.difference(today).inDays >= left;
+  }
+
   /// صفحات تقدمتها الختمة في [now].
   int advancedOn(DateTime now) =>
       day == dayKey(now) ? math.max(0, advanced - advancedAtDayStart) : 0;
@@ -372,7 +392,13 @@ class ReadingJourney {
   /// يبدأ خطة ختمة من [startPage]، أو يستبدل الحالية.
   ReadingJourney startPlan(int days, DateTime now, {int startPage = 1}) =>
       _copy(
-        plan: KhatmaPlan(startDate: now, days: days, startPage: startPage),
+        plan: KhatmaPlan(
+          startDate: now,
+          days: days,
+          startPage: startPage,
+          // الفائت يتوزع على الأيام الباقية ما لم يغيّره القارئ.
+          catchUp: true,
+        ),
       );
 
   /// يلغي الخطة، ويبقى سجل القراءة.

@@ -347,10 +347,10 @@ class _KhatmaProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final gold = AppColors.accentGold(context);
-    final diff = plan.advanced - plan.expectedPagesBefore(now);
-    final (statusText, statusColor) = diff >= 0
+    final missed = plan.missed(now);
+    final (statusText, statusColor) = missed == 0
         ? (l10n.onTrack, AppColors.statusSuccess)
-        : (l10n.behindBy(-diff), AppColors.statusWarning);
+        : (l10n.khatmaMissed(missed), AppColors.statusWarning);
 
     return Card(
       child: Padding(
@@ -535,6 +535,7 @@ class _TodayPortionCard extends StatelessWidget {
         ? repo.getSurah(repo.getPage(page).ayahs.first.surahNumber).name
         : '';
     final done = today >= target;
+    final missed = plan.missed(now);
 
     return Card(
       child: Padding(
@@ -574,6 +575,20 @@ class _TodayPortionCard extends StatelessWidget {
                     LinearProgressIndicator(value: v, minHeight: 10),
               ),
             ),
+            if (missed > 0) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.khatmaMissedOptional(missed),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              Text(
+                plan.catchUp ? l10n.khatmaMissedSpread : l10n.khatmaMissedKept,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary(context),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Text(
               l10n.readingPosition(name, l10n.digits(page)),

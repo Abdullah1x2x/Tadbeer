@@ -43,6 +43,83 @@ class AppLocalizationsAr extends AppLocalizations {
   String get continueKhatma => 'استكمال';
 
   @override
+  String newPortionDay(int count, String n, String done, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قرأت أمس $n صفحة. ',
+      few: 'قرأت أمس $n صفحات. ',
+      two: 'قرأت أمس صفحتين. ',
+      one: 'قرأت أمس صفحة. ',
+      zero: '',
+    );
+    return 'بدأ ورد يوم جديد. $_temp0ختمتك محفوظة: $done / $total';
+  }
+
+  @override
+  String khatmaMissed(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'فاتتك $n صفحة',
+      few: 'فاتتك $n صفحات',
+      two: 'فاتتك صفحتان',
+      one: 'فاتتك صفحة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String khatmaMissedShort(String n) {
+    return 'فائت $n';
+  }
+
+  @override
+  String khatmaMissedOptional(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'فائت $n صفحة',
+      few: 'فائت $n صفحات',
+      two: 'فائت صفحتان',
+      one: 'فائت صفحة',
+    );
+    return '$_temp0 (اختياري)';
+  }
+
+  @override
+  String get khatmaMissedSpread =>
+      'اقرأه زيادة على ورد اليوم إن شئت، وإلا توزّع على الأيام الباقية.';
+
+  @override
+  String get khatmaMissedKept =>
+      'اقرأه زيادة على ورد اليوم إن شئت. وردك اليومي لا يتغير.';
+
+  @override
+  String newPortionMissed(
+    int count,
+    String n,
+    String target,
+    String onTime,
+    String done,
+    String total,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'فاتتك $n صفحة',
+      few: 'فاتتك $n صفحات',
+      two: 'فاتتك صفحتان',
+      one: 'فاتتك صفحة',
+    );
+    String _temp1 = intl.Intl.selectLogic(onTime, {
+      'yes': ' وتختم في موعدك',
+      'other': '',
+    });
+    return 'بدأ ورد يوم جديد. $_temp0، ووردك اليوم $target$_temp1. ختمتك محفوظة: $done / $total';
+  }
+
+  @override
   String get exitKhatma => 'العودة للمصحف العادي';
 
   @override
@@ -1625,11 +1702,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String completedKhatmas(String n) {
     return 'أتممت $n ختمة، بارك الله فيك';
-  }
-
-  @override
-  String behindBy(String n) {
-    return 'متأخر $n صفحة';
   }
 
   @override

@@ -140,6 +140,55 @@ abstract class AppLocalizations {
   /// **'استكمال'**
   String get continueKhatma;
 
+  /// No description provided for @newPortionDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدأ ورد يوم جديد. {count, plural, =0{} =1{قرأت أمس صفحة. } =2{قرأت أمس صفحتين. } few{قرأت أمس {n} صفحات. } other{قرأت أمس {n} صفحة. }}ختمتك محفوظة: {done} / {total}'**
+  String newPortionDay(int count, String n, String done, String total);
+
+  /// No description provided for @khatmaMissed.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{فاتتك صفحة} =2{فاتتك صفحتان} few{فاتتك {n} صفحات} other{فاتتك {n} صفحة}}'**
+  String khatmaMissed(int count, String n);
+
+  /// No description provided for @khatmaMissedShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'فائت {n}'**
+  String khatmaMissedShort(String n);
+
+  /// No description provided for @khatmaMissedOptional.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{فائت صفحة} =2{فائت صفحتان} few{فائت {n} صفحات} other{فائت {n} صفحة}} (اختياري)'**
+  String khatmaMissedOptional(int count, String n);
+
+  /// No description provided for @khatmaMissedSpread.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقرأه زيادة على ورد اليوم إن شئت، وإلا توزّع على الأيام الباقية.'**
+  String get khatmaMissedSpread;
+
+  /// No description provided for @khatmaMissedKept.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقرأه زيادة على ورد اليوم إن شئت. وردك اليومي لا يتغير.'**
+  String get khatmaMissedKept;
+
+  /// No description provided for @newPortionMissed.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدأ ورد يوم جديد. {count, plural, =1{فاتتك صفحة} =2{فاتتك صفحتان} few{فاتتك {n} صفحات} other{فاتتك {n} صفحة}}، ووردك اليوم {target}{onTime, select, yes{ وتختم في موعدك} other{}}. ختمتك محفوظة: {done} / {total}'**
+  String newPortionMissed(
+    int count,
+    String n,
+    String target,
+    String onTime,
+    String done,
+    String total,
+  );
+
   /// No description provided for @exitKhatma.
   ///
   /// In ar, this message translates to:
@@ -3031,12 +3080,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'أتممت {n} ختمة، بارك الله فيك'**
   String completedKhatmas(String n);
-
-  /// No description provided for @behindBy.
-  ///
-  /// In ar, this message translates to:
-  /// **'متأخر {n} صفحة'**
-  String behindBy(String n);
 
   /// No description provided for @khatmaInDays.
   ///

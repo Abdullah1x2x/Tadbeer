@@ -9,6 +9,7 @@ import '../../../app/main_shell.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/motion/app_motion.dart';
+import '../../../data/models/reading_journey.dart';
 import '../../../data/storage/user_data_store.dart';
 import '../../../core/utils/arabic_search_normalizer.dart';
 import '../../../data/quran/quran_models.dart';
@@ -91,6 +92,8 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _bankTime();
     _foreground = state == AppLifecycleState.resumed;
+    _checkDay();
+    _watchDay();
     _startAutoCount();
     _settleLater();
   }
@@ -101,6 +104,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     unawaited(store.saveReader(true, {'active': false}));
     _clearGap();
     _settleTimer?.cancel();
+    _dayTimer?.cancel();
     setState(() {
       _khatma = false;
       _pager = null;
@@ -159,24 +163,72 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
   }
 
   /// تنبيه لا يقاطع القراءة، ومعه زر العودة إلى المصحف العادي.
-  void _showKhatmaNotice(String text) {
+  void _showKhatmaNotice(String text, {bool canLeave = true}) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       SnackBar(
         content: Text(text),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 10),
         persist: false,
-        action: SnackBarAction(
-          label: context.l10n.returnToMushaf,
-          onPressed: () {
-            if (!mounted) {
-              _showTab();
-            } else if (!_returnToTab()) {
-              _leaveKhatma(restore: true);
-            }
-          },
-        ),
+        action: !canLeave
+            ? null
+            : SnackBarAction(
+                label: context.l10n.returnToMushaf,
+                onPressed: () {
+                  if (!mounted) {
+                    _showTab();
+                  } else if (!_returnToTab()) {
+                    _leaveKhatma(restore: true);
+                  }
+                },
+              ),
       ),
+    );
+  }
+
+  /// يوم الورد المعروض، لتمييز بداية يوم جديد أثناء القراءة.
+  String _day = dayKey(QuranScreen.now());
+  Timer? _dayTimer;
+
+  /// يفحص اليوم عند منتصف الليل، فلا يبقى ورد الأمس على الشريط.
+  void _watchDay() {
+    _dayTimer?.cancel();
+    if (!_khatma) return;
+    final now = QuranScreen.now();
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    _dayTimer = Timer(
+      midnight.difference(now) + const Duration(seconds: 1),
+      _checkDay,
+    );
+  }
+
+  /// يُخبر القارئ أن الورد بدأ من جديد وأن ختمته محفوظة، إن تغيّر اليوم.
+  void _checkDay() {
+    if (!mounted || !_khatma || !_visible) return;
+    final now = QuranScreen.now();
+    final today = dayKey(now);
+    final previous = _day;
+    if (today == previous) return;
+    _day = today;
+    _watchDay();
+    final plan = UserDataStore.instance.journey.plan;
+    if (plan == null) return;
+    setState(() {});
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+    final read = previous == dayKey(yesterday) ? plan.advancedOn(yesterday) : 0;
+    final l = context.l10n;
+    final missed = plan.missed(now);
+    _showKhatmaNotice(
+      missed > 0
+          ? l.newPortionMissed(
+              missed,
+              plan.target(now),
+              plan.advanced,
+              plan.totalPages,
+              onTime: plan.onTime(now),
+            )
+          : l.newPortionDay(read, plan.advanced, plan.totalPages),
+      canLeave: false,
     );
   }
 
@@ -209,7 +261,8 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     final l = context.l10n;
     final store = UserDataStore.instance;
     final plan = store.journey.plan!;
-    final now = DateTime.now();
+    final now = QuranScreen.now();
+    final missed = plan.missed(now);
     return Material(
       color: Theme.of(context).colorScheme.primaryContainer,
       child: SafeArea(
@@ -242,9 +295,13 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-                child: Text(
-                  '${l.khatmaMode} · ${l.todayPortion} ${l.pagesOfTarget(plan.advancedOn(now), plan.target(now))}',
-                  textAlign: TextAlign.center,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${l.khatmaMode} ${l.digits(plan.advanced)} / ${l.digits(plan.totalPages)}'
+                    ' · ${l.todayPortion} ${l.digits(plan.advancedOn(now))} / ${l.digits(plan.target(now))}'
+                    '${missed > 0 ? ' · ${l.khatmaMissedShort(missed)}' : ''}',
+                  ),
                 ),
               ),
             ),
@@ -311,32 +368,54 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
 
   DateTime _pageShownAt = QuranScreen.now();
 
-  /// ما مضى على كل عنصر قبل مغادرته، فيُجمع لمن خرج من الصفحة وعاد إليها.
+  /// ما مضى على كل صفحة قبل مغادرتها، فيُجمع لمن خرج منها وعاد إليها ولا يضيع
+  /// بتغيير حجم النافذة.
   final Map<int, Duration> _timeOnPage = {};
 
-  /// أقل وقت لقراءة صفحات [item].
-  Duration _dwellFor(int item) {
-    var total = Duration.zero;
-    for (final page in _pagesOf(item)) {
-      final letters = QuranRepository.instance
-          .getPage(page)
-          .ayahs
-          .fold(0, (sum, a) => sum + _letters.allMatches(a.text).length);
-      final part = _readDwell * (letters / _fullPageLetters).clamp(0.0, 1.0);
-      total += part < _shortPageDwell ? _shortPageDwell : part;
-    }
-    return total;
+  /// مدة آخر بقاء متصل على العنصر الظاهر.
+  Duration _lastStay = Duration.zero;
+
+  /// أقل وقت لقراءة [page].
+  Duration _dwellFor(int page) {
+    final letters = QuranRepository.instance
+        .getPage(page)
+        .ayahs
+        .fold(0, (sum, a) => sum + _letters.allMatches(a.text).length);
+    final dwell = _readDwell * (letters / _fullPageLetters).clamp(0.0, 1.0);
+    return dwell < _shortPageDwell ? _shortPageDwell : dwell;
   }
 
-  /// يضيف وقت الصفحة الظاهرة إلى ما سبق، قبل تركها أو إخفائها.
+  Duration _timeOn(int page) => _timeOnPage[page] ?? Duration.zero;
+
+  /// صفحات [item] التي لم تُحسب بعد؛ وما قبل بداية الختمة ليس منها.
+  List<int> _uncounted(int item) {
+    final journey = UserDataStore.instance.journey;
+    final plan = _khatma ? journey.plan : null;
+    final today = journey.dailyPages[dayKey(QuranScreen.now())];
+    return [
+      for (final page in _pagesOf(item))
+        if (plan != null
+            ? page >= plan.startPage && !plan.hasRead(page)
+            : !(today?.contains(page) ?? false))
+          page,
+    ];
+  }
+
+  /// يضيف وقت العنصر الظاهر إلى صفحاته، قبل تركه أو إخفائه. تُقرأ الصفحتان
+  /// المتقابلتان بالترتيب، فيُملأ وقت الأولى ثم ما بعدها.
   void _bankTime() {
     final now = QuranScreen.now();
-    if (_visible) {
-      final item = _itemFor(_currentPageIndex);
-      _timeOnPage[item] =
-          (_timeOnPage[item] ?? Duration.zero) + now.difference(_pageShownAt);
-    }
+    var left = now.difference(_pageShownAt);
     _pageShownAt = now;
+    _lastStay = _visible ? left : Duration.zero;
+    if (!_visible) return;
+    for (final page in _uncounted(_itemFor(_currentPageIndex))) {
+      final needed = _dwellFor(page) - _timeOn(page);
+      if (needed <= Duration.zero) continue;
+      final part = left < needed ? left : needed;
+      _timeOnPage[page] = _timeOn(page) + part;
+      left -= part;
+    }
   }
 
   /// ينتقل موضع الختمة إلى الصفحة بعد البقاء عليها هذه المدة، فلا يجرّه
@@ -592,18 +671,25 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// يحسب الصفحة المتروكة إن تقدّم القارئ بعدها وقد قرأها، ويعيد هل حُسبت.
+  /// يحسب ما قُرئ من الصفحات المتروكة إن تقدّم القارئ بعدها، كلٌّ بوقتها، ويعيد
+  /// هل لم يبق منها شيء.
   bool _maybeCountPage(int fromIndex, int toIndex) {
     final fromItem = _itemFor(fromIndex);
     if (_itemFor(toIndex) != fromItem + 1 || !_visible) return false;
-    final spent = _timeOnPage[fromItem] ?? Duration.zero;
-    if (spent < _dwellFor(fromItem)) return false;
-    _timeOnPage.remove(fromItem);
-    final pages = _pagesOf(fromItem);
+    final pages = _uncounted(fromItem);
+    // حُسبت كلها من قبل: يتقدم الموضع إن وقف عندها ولم يمرّ عليها سريعاً.
+    if (pages.isEmpty) return _lastStay >= _settleOnPage;
+    var all = true;
     for (final page in pages) {
-      _pagesToCount.add((page, _khatma, spent.inSeconds ~/ pages.length));
+      final spent = _timeOn(page);
+      if (spent < _dwellFor(page)) {
+        all = false;
+        continue;
+      }
+      _timeOnPage.remove(page);
+      _pagesToCount.add((page, _khatma, spent.inSeconds));
     }
-    return true;
+    return all;
   }
 
   /// الحفظ يُعلم كل مستمعي المخزن، فينتظر حتى تستقر الصفحة ولا يقطع حركة التقليب.
@@ -626,11 +712,13 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
 
   /// يحسب الصفحة مقروءة، ويهنّئ القارئ إن أتمّت ختمته.
   Future<void> _recordPage(int page, bool mode, int seconds) async {
+    // قبل الاحتساب، فورد الأمس يُقرأ من الخطة قبل أن يبدأ اليوم الجديد.
+    if (mounted) _checkDay();
     final store = UserDataStore.instance;
     final before = store.journey.completedKhatmas;
-    final now = DateTime.now();
+    final now = QuranScreen.now();
     final old = store.journey.plan;
-    await store.recordPageRead(page, khatma: mode, elapsed: seconds);
+    await store.recordPageRead(page, now: now, khatma: mode, elapsed: seconds);
     if (!mounted || !mode) return;
     final plan = store.journey.plan;
     if (plan == null) {
@@ -653,8 +741,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     final page = _currentPageIndex + 1;
     final pages = _pagesOf(_itemFor(_currentPageIndex));
     final dwell = pages.last == 604 ? _lastPageDwell : _autoCountDwell;
-    final left =
-        dwell - (_timeOnPage[_itemFor(_currentPageIndex)] ?? Duration.zero);
+    final left = pages.fold(dwell, (left, page) => left - _timeOn(page));
     _autoCountTimer = Timer(
       left < _minAutoCount ? _minAutoCount : left,
       () async {
@@ -667,6 +754,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
         if (_currentPageIndex + 1 != page) return;
         final mode = _khatma;
         for (final shown in pages) {
+          _timeOnPage.remove(shown);
           await _recordPage(shown, mode, dwell.inSeconds ~/ pages.length);
         }
       },
@@ -735,6 +823,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _watchDay();
       _attachPagerScrolling();
       if (_visible &&
           (_khatma ||
@@ -759,6 +848,10 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
       _bankTime();
       _tickerEnabled = tickerEnabled;
       if (tickerEnabled) {
+        // يعرض تنبيهاً، ولا يصح ذلك أثناء البناء.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _checkDay());
+      }
+      if (tickerEnabled) {
         _startAutoCount();
       } else {
         _autoCountTimer?.cancel();
@@ -768,9 +861,10 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
 
     final wide = QuranScreen.showsSpread(MediaQuery.sizeOf(context));
     if (wide == _wide) return;
+    // وقت ما كان ظاهراً يخص صفحاته قبل تغيّر العرض.
+    _bankTime();
     _wide = wide;
-    // عناصر العرض تغيّرت، فلا يصلح ما جُمع لها.
-    _timeOnPage.clear();
+    _startAutoCount();
     _pager = null;
     _pagerPosition?.isScrollingNotifier.removeListener(_onPagerScrolling);
     _pagerPosition = null;
@@ -887,6 +981,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     _saveTimer?.cancel();
     _settleTimer?.cancel();
     _gapTimer?.cancel();
+    _dayTimer?.cancel();
     if (_pagesToCount.isNotEmpty) _saveCountedPages();
     _pagerPosition?.isScrollingNotifier.removeListener(_onPagerScrolling);
     _pageSnapshots.dispose();
@@ -1651,6 +1746,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
           onDrawerChanged: (isOpen) {
             _bankTime();
             _drawer = isOpen;
+            if (!isOpen) _checkDay();
             _startAutoCount();
             _settleLater();
             widget.controlsVisible?.value = isOpen ? false : _showTopBar;

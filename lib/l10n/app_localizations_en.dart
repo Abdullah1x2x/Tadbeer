@@ -41,6 +41,75 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueKhatma => 'Continue';
 
   @override
+  String newPortionDay(int count, String n, String done, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You read $n pages yesterday. ',
+      one: 'You read 1 page yesterday. ',
+      zero: '',
+    );
+    return 'A new day’s portion has begun. ${_temp0}Your khatma is saved: $done / $total';
+  }
+
+  @override
+  String khatmaMissed(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n pages missed',
+      one: '1 page missed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String khatmaMissedShort(String n) {
+    return 'missed $n';
+  }
+
+  @override
+  String khatmaMissedOptional(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n pages missed',
+      one: '1 page missed',
+    );
+    return '$_temp0 (optional)';
+  }
+
+  @override
+  String get khatmaMissedSpread =>
+      'Read them on top of today’s portion if you like; otherwise they spread over the days left.';
+
+  @override
+  String get khatmaMissedKept =>
+      'Read them on top of today’s portion if you like. Your daily portion stays the same.';
+
+  @override
+  String newPortionMissed(
+    int count,
+    String n,
+    String target,
+    String onTime,
+    String done,
+    String total,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You missed $n pages',
+      one: 'You missed 1 page',
+    );
+    String _temp1 = intl.Intl.selectLogic(onTime, {
+      'yes': ', enough to finish on time',
+      'other': '',
+    });
+    return 'A new day’s portion has begun. $_temp0, and today’s portion is $target$_temp1. Your khatma is saved: $done / $total';
+  }
+
+  @override
   String get exitKhatma => 'Return to regular reading';
 
   @override
@@ -1627,11 +1696,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String completedKhatmas(String n) {
     return 'Khatmas completed: $n';
-  }
-
-  @override
-  String behindBy(String n) {
-    return '$n pages behind';
   }
 
   @override

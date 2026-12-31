@@ -169,11 +169,33 @@ extension type AppStrings._(AppLocalizations _l) implements AppLocalizations {
   // رحلة القراءة والختمة
   String khatmaGap(int count, String pages) =>
       _l.khatmaGap(count, digits(count), pages);
+  String newPortionDay(int yesterday, int done, int total) => _l.newPortionDay(
+    yesterday,
+    digits(yesterday),
+    digits(done),
+    digits(total),
+  );
   String khatmaGapReturn(int page) => _l.khatmaGapReturn(digits(page));
   String daysCount(int d) => _l.daysCount(d, digits(d));
   String pagesPerDayHint(int n) => _l.pagesPerDayHint(digits(n));
   String completedKhatmas(int n) => _l.completedKhatmas(digits(n));
-  String behindBy(int n) => _l.behindBy(digits(n));
+  String khatmaMissed(int n) => _l.khatmaMissed(n, digits(n));
+  String khatmaMissedShort(int n) => _l.khatmaMissedShort(digits(n));
+  String khatmaMissedOptional(int n) => _l.khatmaMissedOptional(n, digits(n));
+  String newPortionMissed(
+    int missed,
+    int target,
+    int done,
+    int total, {
+    required bool onTime,
+  }) => _l.newPortionMissed(
+    missed,
+    digits(missed),
+    digits(target),
+    onTime ? 'yes' : 'no',
+    digits(done),
+    digits(total),
+  );
   String khatmaInDays(int n) => _l.khatmaInDays(n, digits(n));
   String dayOfPlan(int d, int total) => _l.dayOfPlan(digits(d), digits(total));
   String pagesOfTarget(int a, int b) => _l.pagesOfTarget(digits(a), digits(b));

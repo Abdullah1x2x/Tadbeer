@@ -81,14 +81,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await settleWrites(tester);
 
-    expect(UserDataStore.instance.journey.pagesOn(DateTime.now()), 1);
+    expect(UserDataStore.instance.journey.pagesOn(clock), 1);
     expect(UserDataStore.instance.readingPosition.page, 51);
 
     // Skimming saves the visible page without counting it.
     controller.jumpToPage(51);
     await tester.pump(const Duration(seconds: 2));
     await settleWrites(tester);
-    expect(UserDataStore.instance.journey.pagesOn(DateTime.now()), 1);
+    expect(UserDataStore.instance.journey.pagesOn(clock), 1);
     expect(UserDataStore.instance.readingPosition.page, 52);
   });
 
@@ -97,13 +97,11 @@ void main() {
   ) async {
     await tester.pumpWidget(host(const QuranScreen(initialPage: 50)));
     await tester.pump(const Duration(seconds: 39));
-    expect(UserDataStore.instance.journey.pagesOn(DateTime.now()), 0);
+    expect(UserDataStore.instance.journey.pagesOn(clock), 0);
     await tester.pump(const Duration(seconds: 2));
-    expect(UserDataStore.instance.journey.pagesOn(DateTime.now()), 1);
-    expect(
-      UserDataStore.instance.journey.dailyPages.values.single,
-      contains(50),
-    );
+    await settleWrites(tester);
+    // The default 800x600 test screen shows facing pages: both are read.
+    expect(UserDataStore.instance.journey.dailyPages.values.single, {49, 50});
   });
 
   testWidgets('a hidden reader does not count the page', (tester) async {
@@ -113,7 +111,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 41));
-    expect(UserDataStore.instance.journey.pagesOn(DateTime.now()), 0);
+    expect(UserDataStore.instance.journey.pagesOn(clock), 0);
   });
 
   testWidgets('khatma pauses in background and exits to the regular page', (
@@ -182,8 +180,15 @@ void main() {
     PageController pager(WidgetTester tester) =>
         tester.widget<PageView>(find.byType(PageView)).controller!;
 
-    Future<void> open(WidgetTester tester, {int from = 50}) async {
-      tester.view.physicalSize = const Size(412, 915);
+    const phone = Size(412, 915);
+    const desktop = Size(1400, 900);
+
+    Future<void> open(
+      WidgetTester tester, {
+      int from = 50,
+      Size size = phone,
+    }) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.runAsync(() => store.startKhatma(30, startPage: from));
@@ -295,6 +300,144 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await settleWrites(tester);
       expect(store.journey.plan!.advanced, 1);
+    });
+
+    /// Turns to the next pair of facing pages after [seconds] on this one,
+    /// then stays long enough for the question to show.
+    Future<void> turnSpread(WidgetTester tester, {required int seconds}) async {
+      clock = clock.add(Duration(seconds: seconds));
+      final controller = pager(tester);
+      controller.jumpToPage(controller.page!.round() + 1);
+      await tester.pump(const Duration(milliseconds: 600));
+      await settleWrites(tester);
+      await tester.pump(const Duration(seconds: 6));
+    }
+
+    Future<void> resize(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    final question = find.textContaining('دون احتساب');
+
+    testWidgets('facing pages count one by one', (tester) async {
+      await open(tester, from: 51, size: desktop);
+      await turnSpread(tester, seconds: 20);
+      expect(store.journey.plan!.advanced, 1);
+      expect(find.text('تجاوزت صفحة دون احتساب (٥٢)'), findsOneWidget);
+      // The next pair, long enough for both.
+      await turnSpread(tester, seconds: 30);
+      expect(store.journey.plan!.advanced, 3);
+      expect(question, findsNothing);
+    });
+
+    testWidgets('a page read before enlarging is not asked for again', (
+      tester,
+    ) async {
+      await open(tester, from: 51);
+      await turn(tester, 52, seconds: 15);
+      await tester.pump(const Duration(seconds: 1));
+      await settleWrites(tester);
+      expect(store.journey.plan!.advanced, 1);
+
+      await resize(tester, desktop);
+      await turnSpread(tester, seconds: 15);
+      expect(question, findsNothing);
+      expect(store.journey.plan!.advanced, 2);
+      expect(store.journey.plan!.currentPage, 53);
+    });
+
+    testWidgets('a page before the start needs no time', (tester) async {
+      await open(tester, size: desktop);
+      await turnSpread(tester, seconds: 15);
+      expect(question, findsNothing);
+      expect(store.journey.plan!.advanced, 1);
+      expect(store.journey.plan!.currentPage, 51);
+    });
+
+    testWidgets('time on a page survives resizing both ways', (tester) async {
+      await open(tester, from: 51);
+      clock = clock.add(const Duration(seconds: 10));
+      await resize(tester, desktop);
+      // 5 seconds finish page 51, and 7 go to page 52.
+      clock = clock.add(const Duration(seconds: 12));
+      await resize(tester, phone);
+      await turn(tester, 52);
+      await turn(tester, 53, seconds: 8);
+      await tester.pump(const Duration(seconds: 1));
+      await settleWrites(tester);
+      await tester.pump(const Duration(seconds: 6));
+      expect(question, findsNothing);
+      expect(store.journey.plan!.advanced, 2);
+    });
+
+    testWidgets('midnight starts a new portion and says the khatma is kept', (
+      tester,
+    ) async {
+      clock = DateTime(2026, 5, 2, 23, 59, 30);
+      await open(tester, from: 51);
+      await turn(tester, 52, seconds: 15);
+      await tester.pump(const Duration(seconds: 1));
+      await settleWrites(tester);
+      expect(find.text('الختمة ١ / ٥٥٤ · ورد اليوم ١ / ١٩'), findsOneWidget);
+
+      // No page is counted at midnight: the bar still has to change.
+      clock = DateTime(2026, 5, 3, 0, 0, 5);
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('الختمة ١ / ٥٥٤ · ورد اليوم ٠ / ١٩'), findsOneWidget);
+      expect(
+        find.text(
+          'بدأ ورد يوم جديد. قرأت أمس صفحة. ختمتك محفوظة: ١\u00a0/\u00a0٥٥٤',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a new day is noticed on coming back to the app', (
+      tester,
+    ) async {
+      clock = DateTime(2026, 5, 4, 22);
+      await open(tester, from: 51);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      clock = DateTime(2026, 5, 7, 8);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // Days later, nothing is said of yesterday.
+      expect(
+        find.text('بدأ ورد يوم جديد. ختمتك محفوظة: ٠\u00a0/\u00a0٥٥٤'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('midnight tells what was missed and what today needs', (
+      tester,
+    ) async {
+      // The plan starts on the real day, so the clock follows it.
+      final start = DateTime.now();
+      clock = DateTime(start.year, start.month, start.day, 23, 59, 30);
+      await open(tester, from: 1);
+      await tester.runAsync(() async {
+        for (var page = 1; page <= 6; page++) {
+          await store.recordPageRead(page, now: clock, khatma: true);
+        }
+      });
+      clock = DateTime(start.year, start.month, start.day + 1, 0, 0, 5);
+      await tester.pump(const Duration(seconds: 32));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.text('الختمة ٦ / ٦٠٤ · ورد اليوم ٠ / ٢١ · فائت ١٥'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'بدأ ورد يوم جديد. فاتتك ١٥ صفحة، ووردك اليوم ٢١ وتختم في موعدك. '
+          'ختمتك محفوظة: ٦\u00a0/\u00a0٦٠٤',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }
