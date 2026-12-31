@@ -167,6 +167,9 @@ extension type AppStrings._(AppLocalizations _l) implements AppLocalizations {
       : const ['Navy', 'Emerald', 'Burgundy', 'Brown', 'Teal'][i];
 
   // رحلة القراءة والختمة
+  String khatmaGap(int count, String pages) =>
+      _l.khatmaGap(count, digits(count), pages);
+  String khatmaGapReturn(int page) => _l.khatmaGapReturn(digits(page));
   String daysCount(int d) => _l.daysCount(d, digits(d));
   String pagesPerDayHint(int n) => _l.pagesPerDayHint(digits(n));
   String completedKhatmas(int n) => _l.completedKhatmas(digits(n));

@@ -110,6 +110,24 @@ abstract class AppLocalizations {
   /// **'العودة للمصحف'**
   String get returnToMushaf;
 
+  /// No description provided for @khatmaGap.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجاوزت {count, plural, =1{صفحة} =2{صفحتين} few{{n} صفحات} other{{n} صفحة}} دون احتساب ({pages})'**
+  String khatmaGap(int count, String n, String pages);
+
+  /// No description provided for @khatmaGapRead.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرأتها'**
+  String get khatmaGapRead;
+
+  /// No description provided for @khatmaGapReturn.
+  ///
+  /// In ar, this message translates to:
+  /// **'ارجع إلى {p}'**
+  String khatmaGapReturn(String p);
+
   /// No description provided for @exitKhatma.
   ///
   /// In ar, this message translates to:

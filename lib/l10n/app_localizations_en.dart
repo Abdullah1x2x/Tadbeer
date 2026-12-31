@@ -16,6 +16,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get returnToMushaf => 'Back to the Mushaf';
 
   @override
+  String khatmaGap(int count, String n, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n pages',
+      one: '1 page',
+    );
+    return '$_temp0 skipped without counting ($pages)';
+  }
+
+  @override
+  String get khatmaGapRead => 'I read them';
+
+  @override
+  String khatmaGapReturn(String p) {
+    return 'Back to $p';
+  }
+
+  @override
   String get exitKhatma => 'Return to regular reading';
 
   @override

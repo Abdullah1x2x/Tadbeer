@@ -11,6 +11,10 @@ import 'package:tadbeer/features/search/search_screen.dart';
 void main() {
   late Directory tempDir;
 
+  var clock = DateTime(2026, 5, 1, 9);
+  setUpAll(() => QuranScreen.now = () => clock);
+  tearDownAll(() => QuranScreen.now = DateTime.now);
+
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('tadbeer_modes_test_');
     await UserDataStore.instance.init(File('${tempDir.path}/data.json'));
@@ -68,10 +72,8 @@ void main() {
     await tester.pumpWidget(host(const QuranScreen(initialPage: 50)));
     await tester.pump(const Duration(seconds: 1));
 
-    // Spend real time on the page before moving on.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 3100)),
-    );
+    // Long enough to read the page before moving on.
+    clock = clock.add(const Duration(seconds: 15));
     final controller = tester
         .widget<PageView>(find.byType(PageView))
         .controller!;
@@ -173,5 +175,126 @@ void main() {
     await settleWrites(tester);
     expect(store.journey.totalPages, 1);
     expect(store.journey.plan!.advanced, 0);
+  });
+
+  group('turning khatma pages quickly', () {
+    final store = UserDataStore.instance;
+    PageController pager(WidgetTester tester) =>
+        tester.widget<PageView>(find.byType(PageView)).controller!;
+
+    Future<void> open(WidgetTester tester, {int from = 50}) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() => store.startKhatma(30, startPage: from));
+      await tester.pumpWidget(host(const QuranScreen(khatma: true)));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    /// Leaves the page on screen for [page] after [seconds] on it.
+    Future<void> turn(WidgetTester tester, int page, {int seconds = 0}) async {
+      clock = clock.add(Duration(seconds: seconds));
+      pager(tester).jumpToPage(page - 1);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    Future<void> skim(WidgetTester tester) async {
+      for (var page = 51; page <= 55; page++) {
+        await turn(tester, page, seconds: 1);
+      }
+      await settleWrites(tester);
+    }
+
+    testWidgets('keeps the place until the reader settles, then asks', (
+      tester,
+    ) async {
+      await open(tester);
+      await skim(tester);
+      expect(store.khatmaPage, 50);
+      expect(find.text('قرأتها'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 5));
+      expect(store.khatmaPage, 55);
+      expect(find.text('تجاوزت ٥ صفحات دون احتساب (٥٠–٥٤)'), findsOneWidget);
+      expect(store.journey.plan!.advanced, 0);
+
+      await tester.tap(find.text('قرأتها'));
+      await settleWrites(tester);
+      expect(find.text('قرأتها'), findsNothing);
+      expect(store.journey.plan!.advanced, 5);
+      expect(store.journey.plan!.currentPage, 55);
+      expect(store.khatmaPage, 55);
+    });
+
+    testWidgets('returns to the first page passed, still in the khatma', (
+      tester,
+    ) async {
+      await open(tester);
+      await skim(tester);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(find.text('ارجع إلى ٥٠'));
+      await tester.pump(const Duration(seconds: 1));
+      await settleWrites(tester);
+      expect(pager(tester).page, 49);
+      expect(store.khatmaPage, 50);
+      expect(store.journey.plan!.advanced, 0);
+      expect(store.readingPosition.page, 100);
+      expect(find.byTooltip('العودة للمصحف العادي'), findsOneWidget);
+    });
+
+    testWidgets('an ignored question leaves and is not asked again', (
+      tester,
+    ) async {
+      await open(tester);
+      await skim(tester);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('قرأتها'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 16));
+      expect(find.text('قرأتها'), findsNothing);
+
+      await turn(tester, 56, seconds: 20);
+      await tester.pump(const Duration(seconds: 6));
+      await settleWrites(tester);
+      expect(find.text('قرأتها'), findsNothing);
+      expect(store.journey.plan!.advanced, 1);
+      expect(store.khatmaPage, 56);
+    });
+
+    testWidgets('a page needs 15 seconds, added up over visits', (
+      tester,
+    ) async {
+      await open(tester);
+      await turn(tester, 51, seconds: 10);
+      await turn(tester, 50, seconds: 1);
+      await turn(tester, 51, seconds: 6);
+      await tester.pump(const Duration(seconds: 1));
+      await settleWrites(tester);
+      expect(store.journey.plan!.advanced, 1);
+      expect(store.khatmaPage, 51);
+
+      await turn(tester, 52, seconds: 13);
+      await tester.pump(const Duration(seconds: 1));
+      await settleWrites(tester);
+      expect(store.journey.plan!.advanced, 1);
+    });
+
+    testWidgets('time in the background is not reading time', (tester) async {
+      await open(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      clock = clock.add(const Duration(minutes: 5));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await turn(tester, 51, seconds: 2);
+      await tester.pump(const Duration(seconds: 1));
+      await settleWrites(tester);
+      expect(store.journey.plan!.advanced, 0);
+    });
+
+    testWidgets('a short page needs less time', (tester) async {
+      await open(tester, from: 1);
+      await turn(tester, 2, seconds: 5);
+      await tester.pump(const Duration(seconds: 1));
+      await settleWrites(tester);
+      expect(store.journey.plan!.advanced, 1);
+    });
   });
 }

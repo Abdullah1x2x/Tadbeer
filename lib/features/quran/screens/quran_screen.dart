@@ -50,6 +50,10 @@ class QuranScreen extends StatefulWidget {
     this.controlsVisible,
   });
 
+  /// ساعة حساب وقت القراءة، تُستبدل في الاختبارات.
+  @visibleForTesting
+  static DateTime Function() now = DateTime.now;
+
   static Future<void> openKhatma(NavigatorState navigator) async {
     final store = UserDataStore.instance;
     if (store.journey.plan == null) return;
@@ -81,20 +85,25 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _bankTime();
     _foreground = state == AppLifecycleState.resumed;
-    _pageShownAt = DateTime.now();
     _startAutoCount();
+    _settleLater();
   }
 
   void _leaveKhatma({bool restore = false}) {
     if (!_khatma) return;
     final store = UserDataStore.instance;
     unawaited(store.saveReader(true, {'active': false}));
+    _clearGap();
+    _settleTimer?.cancel();
     setState(() {
       _khatma = false;
       _pager = null;
     });
-    _pageShownAt = DateTime.now();
+    // وقت الصفحة في الختمة لا يُحسب للمصحف العادي.
+    _timeOnPage.clear();
+    _pageShownAt = QuranScreen.now();
     _startAutoCount();
     if (restore) {
       final pos = store.readingPosition;
@@ -183,6 +192,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     }
     _restorePage = page;
     _initialOffset = offset;
+    if (_khatma && page != _khatmaPlace) return;
     unawaited(
       UserDataStore.instance.saveReader(_khatma, {
         'page': page,
@@ -288,12 +298,200 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
 
   /// تُحسب الصفحة مقروءة حين يتقدم القارئ بعدها وقد بقي عليها هذه المدة على
   /// الأقل؛ التصفح السريع والرجوع لا يُحسبان.
-  static const _readDwell = Duration(seconds: 3);
-  DateTime _pageShownAt = DateTime.now();
+  static const _readDwell = Duration(seconds: 15);
+  static const _shortPageDwell = Duration(seconds: 5);
+
+  /// حروف أقصر صفحة معتادة؛ ما دونها (كالفاتحة) تكفيه مدة أقصر بقدر نصه.
+  static const _fullPageLetters = 390;
+  static final _letters = RegExp('[\u0621-\u064a]');
+
+  DateTime _pageShownAt = QuranScreen.now();
+
+  /// ما مضى على كل عنصر قبل مغادرته، فيُجمع لمن خرج من الصفحة وعاد إليها.
+  final Map<int, Duration> _timeOnPage = {};
+
+  /// أقل وقت لقراءة صفحات [item].
+  Duration _dwellFor(int item) {
+    var total = Duration.zero;
+    for (final page in _pagesOf(item)) {
+      final letters = QuranRepository.instance
+          .getPage(page)
+          .ayahs
+          .fold(0, (sum, a) => sum + _letters.allMatches(a.text).length);
+      final part = _readDwell * (letters / _fullPageLetters).clamp(0.0, 1.0);
+      total += part < _shortPageDwell ? _shortPageDwell : part;
+    }
+    return total;
+  }
+
+  /// يضيف وقت الصفحة الظاهرة إلى ما سبق، قبل تركها أو إخفائها.
+  void _bankTime() {
+    final now = QuranScreen.now();
+    if (_visible) {
+      final item = _itemFor(_currentPageIndex);
+      _timeOnPage[item] =
+          (_timeOnPage[item] ?? Duration.zero) + now.difference(_pageShownAt);
+    }
+    _pageShownAt = now;
+  }
+
+  /// ينتقل موضع الختمة إلى الصفحة بعد البقاء عليها هذه المدة، فلا يجرّه
+  /// التقليب السريع.
+  static const _settleOnPage = Duration(seconds: 5);
+  static const _gapPromptDuration = Duration(seconds: 15);
+  Timer? _settleTimer;
+  Timer? _gapTimer;
+  int _khatmaPlace = 0;
+
+  /// صفحات قُلّبت دون احتساب ولم يُسأل عنها بعد.
+  final Set<int> _skipped = {};
+
+  /// الصفحات المعروضة في سؤال الفجوة، من الأصغر.
+  List<int> _gap = const [];
+
+  void _clearGap() {
+    _gapTimer?.cancel();
+    _skipped.clear();
+    _gap = const [];
+  }
+
+  void _settleLater() {
+    _settleTimer?.cancel();
+    if (!_khatma || !_visible) return;
+    final page = _currentPageIndex + 1;
+    if (page == _khatmaPlace && _skipped.isEmpty) return;
+    _settleTimer = Timer(_settleOnPage, () {
+      if (!mounted || !_khatma || !_visible) return;
+      if (page != _currentPageIndex + 1) return;
+      if (page != _khatmaPlace) {
+        _persistCurrentPagePosition(page, selected: _activeSelectedAyah);
+      }
+      _askAboutGap();
+    });
+  }
+
+  void _askAboutGap() {
+    final plan = UserDataStore.instance.journey.plan;
+    if (plan == null) return;
+    final gap =
+        _skipped
+            .where(
+              (p) =>
+                  p <= _currentPageIndex &&
+                  p >= plan.startPage &&
+                  !plan.hasRead(p),
+            )
+            .toList()
+          ..sort();
+    if (gap.isEmpty) return;
+    // يُسأل عنها مرة واحدة؛ وإن تجاهلها القارئ بقيت غير محسوبة.
+    _skipped.clear();
+    setState(() => _gap = gap);
+    _measureSoon();
+    _gapTimer?.cancel();
+    _gapTimer = Timer(_gapPromptDuration, () {
+      // قارئ الشاشة يحتاج وقتاً ليصل إلى الأزرار، فلا يختفي عنه.
+      if (!mounted || MediaQuery.accessibleNavigationOf(context)) return;
+      setState(() => _gap = const []);
+    });
+  }
+
+  Future<void> _countGap() async {
+    final gap = _gap;
+    setState(_clearGap);
+    for (final page in gap) {
+      await _recordPage(page, true, 0);
+    }
+  }
+
+  /// يعود إلى أول صفحة لم تُحسب ويبقى في الختمة.
+  void _returnToGap() {
+    final index = _gap.first - 1;
+    setState(_clearGap);
+    if (_itemFor(index) == _itemFor(_currentPageIndex)) {
+      setState(() => _currentPageIndex = index);
+    } else {
+      _ignoreNextPageChange = true;
+      _pendingJumpPageIndex = index;
+      _pageController.jumpToPage(_itemFor(index));
+    }
+    _settleTimer?.cancel();
+    _persistCurrentPagePosition(index + 1);
+  }
+
+  /// «٥٠–٥٤، ٥٦» من صفحات مرتبة.
+  String _pageRanges(List<int> pages) {
+    final digits = context.l10n.digits;
+    final parts = <String>[];
+    for (var i = 0; i < pages.length; i++) {
+      final first = pages[i];
+      while (i + 1 < pages.length && pages[i + 1] == pages[i] + 1) {
+        i++;
+      }
+      parts.add(
+        first == pages[i]
+            ? digits(first)
+            : '${digits(first)}–${digits(pages[i])}',
+      );
+    }
+    return parts.join(context.l10n.isArabic ? '، ' : ', ');
+  }
+
+  Widget _gapPrompt() {
+    final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        color: colors.surface,
+        elevation: 6,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l.khatmaGap(_gap.length, _pageRanges(_gap))),
+                  ),
+                  IconButton(
+                    tooltip: l.close,
+                    onPressed: () => setState(_clearGap),
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+                ],
+              ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  FilledButton(
+                    onPressed: _countGap,
+                    child: Text(l.khatmaGapRead),
+                  ),
+                  OutlinedButton(
+                    onPressed: _returnToGap,
+                    child: Text(l.khatmaGapReturn(_gap.first)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   /// وتُحسب أيضاً إن بقيت على الشاشة هذه المدة، فتُحسب آخر صفحة في الجلسة دون
   /// تقليبها.
   static const _autoCountDwell = Duration(seconds: 40);
+  static const _minAutoCount = Duration(seconds: 1);
 
   /// آخر صفحة قصيرة ولا صفحة بعدها يُتقدّم إليها، فتُحسب بانتظار أقصر.
   static const _lastPageDwell = Duration(seconds: 15);
@@ -379,6 +577,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
   /// يقيس الشريط السفلي، ليقع شريط التلاوة فوقه مباشرة.
   final _bottomBarKey = GlobalKey();
   double _bottomBarHeight = 120;
+  static const _audioBarSpace = 76.0;
 
   /// يقرأ ارتفاع الشريط السفلي بعد رصفه.
   void _measureBottomBar(Duration _) {
@@ -389,19 +588,18 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _maybeCountPage(int fromIndex, int toIndex) {
+  /// يحسب الصفحة المتروكة إن تقدّم القارئ بعدها وقد قرأها، ويعيد هل حُسبت.
+  bool _maybeCountPage(int fromIndex, int toIndex) {
     final fromItem = _itemFor(fromIndex);
-    if (_itemFor(toIndex) != fromItem + 1) return;
-    if (DateTime.now().difference(_pageShownAt) < _readDwell) return;
-    if (!_visible) return;
+    if (_itemFor(toIndex) != fromItem + 1 || !_visible) return false;
+    final spent = _timeOnPage[fromItem] ?? Duration.zero;
+    if (spent < _dwellFor(fromItem)) return false;
+    _timeOnPage.remove(fromItem);
     final pages = _pagesOf(fromItem);
     for (final page in pages) {
-      _pagesToCount.add((
-        page,
-        _khatma,
-        DateTime.now().difference(_pageShownAt).inSeconds ~/ pages.length,
-      ));
+      _pagesToCount.add((page, _khatma, spent.inSeconds ~/ pages.length));
     }
+    return true;
   }
 
   /// الحفظ يُعلم كل مستمعي المخزن، فينتظر حتى تستقر الصفحة ولا يقطع حركة التقليب.
@@ -451,19 +649,24 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     final page = _currentPageIndex + 1;
     final pages = _pagesOf(_itemFor(_currentPageIndex));
     final dwell = pages.last == 604 ? _lastPageDwell : _autoCountDwell;
-    _autoCountTimer = Timer(dwell, () async {
-      // فقط حين يكون المصحف التبويب أو الصفحة الظاهرة.
-      if (!mounted ||
-          !_visible ||
-          !(ModalRoute.of(context)?.isCurrent ?? true)) {
-        return;
-      }
-      if (_currentPageIndex + 1 != page) return;
-      final mode = _khatma;
-      for (final shown in pages) {
-        await _recordPage(shown, mode, dwell.inSeconds ~/ pages.length);
-      }
-    });
+    final left =
+        dwell - (_timeOnPage[_itemFor(_currentPageIndex)] ?? Duration.zero);
+    _autoCountTimer = Timer(
+      left < _minAutoCount ? _minAutoCount : left,
+      () async {
+        // فقط حين يكون المصحف التبويب أو الصفحة الظاهرة.
+        if (!mounted ||
+            !_visible ||
+            !(ModalRoute.of(context)?.isCurrent ?? true)) {
+          return;
+        }
+        if (_currentPageIndex + 1 != page) return;
+        final mode = _khatma;
+        for (final shown in pages) {
+          await _recordPage(shown, mode, dwell.inSeconds ~/ pages.length);
+        }
+      },
+    );
   }
 
   /// يحدد صفحة البداية والآية المستهدفة.
@@ -509,6 +712,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
 
     startPage = startPage.clamp(1, 604);
     _currentPageIndex = startPage - 1;
+    _khatmaPlace = startPage;
     _pageController = PageController(initialPage: _currentPageIndex);
 
     if (widget.controlsVisible != null) {
@@ -548,18 +752,21 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
         TickerMode.valuesOf(context).enabled &&
         (ModalRoute.isCurrentOf(context) ?? true);
     if (tickerEnabled != _tickerEnabled) {
+      _bankTime();
       _tickerEnabled = tickerEnabled;
       if (tickerEnabled) {
-        _pageShownAt = DateTime.now();
         _startAutoCount();
       } else {
         _autoCountTimer?.cancel();
       }
+      _settleLater();
     }
 
     final wide = QuranScreen.showsSpread(MediaQuery.sizeOf(context));
     if (wide == _wide) return;
     _wide = wide;
+    // عناصر العرض تغيّرت، فلا يصلح ما جُمع لها.
+    _timeOnPage.clear();
     _pager = null;
     _pagerPosition?.isScrollingNotifier.removeListener(_onPagerScrolling);
     _pagerPosition = null;
@@ -674,6 +881,8 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     _autoCountTimer?.cancel();
     _audioPeekTimer?.cancel();
     _saveTimer?.cancel();
+    _settleTimer?.cancel();
+    _gapTimer?.cancel();
     if (_pagesToCount.isNotEmpty) _saveCountedPages();
     _pagerPosition?.isScrollingNotifier.removeListener(_onPagerScrolling);
     _pageSnapshots.dispose();
@@ -730,21 +939,29 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     }
     final programmatic = _ignoreNextPageChange;
     _ignoreNextPageChange = false;
+    _bankTime();
+    _gapTimer?.cancel();
     setState(() {
       _currentPageIndex = index;
       _activeSelectedAyah = null;
+      _gap = const [];
     });
     _startAutoCount();
-    if (_visible && !programmatic) {
-      _persistCurrentPagePosition(index + 1);
-    }
     if (programmatic) {
-      _pageShownAt = DateTime.now();
       _saveAfterSettling();
       return;
     }
-    _maybeCountPage(from, index);
-    _pageShownAt = DateTime.now();
+    final counted = _maybeCountPage(from, index);
+    if (_khatma && !counted) {
+      final fromItem = _itemFor(from);
+      for (var i = fromItem; i < item; i++) {
+        _skipped.addAll(_pagesOf(i));
+      }
+      _settleLater();
+    } else if (_visible) {
+      _persistCurrentPagePosition(index + 1);
+      _settleLater();
+    }
     _saveAfterSettling();
   }
 
@@ -760,6 +977,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
       );
       return;
     }
+    _khatmaPlace = pageNumber;
     _saveReader(true, pageNumber, selected, ayahs.first, active: true);
   }
 
@@ -895,7 +1113,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
         _currentPageIndex = targetIndex;
         _activeSelectedAyah = selectedAyah;
       });
-      _pageShownAt = DateTime.now();
+      _pageShownAt = QuranScreen.now();
       _startAutoCount();
       return;
     }
@@ -936,7 +1154,10 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
 
   /// النقر على الآية: يلغي التحديد، أو يُظهر الأدوات ويخفيها.
   void _handleAyahTap(Ayah ayah) {
-    _persistCurrentPagePosition(_pageOf(ayah), selected: ayah);
+    // لمس آية أثناء التقليب السريع لا يجرّ موضع الختمة.
+    if (!_khatma || _pageOf(ayah) == _khatmaPlace) {
+      _persistCurrentPagePosition(_pageOf(ayah), selected: ayah);
+    }
     if (_activeSelectedAyah != null) {
       setState(() {
         _activeSelectedAyah = null;
@@ -948,7 +1169,10 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
 
   /// الضغط المطوّل: يفتح الوردة الثمانية عند الإصبع مع اهتزاز خفيف.
   Future<void> _handleAyahLongPress(Ayah ayah, {Offset? at}) async {
-    _persistCurrentPagePosition(_pageOf(ayah), selected: ayah);
+    // لمس آية أثناء التقليب السريع لا يجرّ موضع الختمة.
+    if (!_khatma || _pageOf(ayah) == _khatmaPlace) {
+      _persistCurrentPagePosition(_pageOf(ayah), selected: ayah);
+    }
     _suppressNextPageTap = true;
     setState(() {
       _activeSelectedAyah = ayah;
@@ -1421,9 +1645,10 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
             onPageSelected: _jumpToMushafPage,
           ),
           onDrawerChanged: (isOpen) {
+            _bankTime();
             _drawer = isOpen;
-            _pageShownAt = DateTime.now();
             _startAutoCount();
+            _settleLater();
             widget.controlsVisible?.value = isOpen ? false : _showTopBar;
           },
           appBar: _khatma && UserDataStore.instance.journey.plan != null
@@ -1485,6 +1710,25 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
                 top: 0,
                 child: GuideAutoShow(topic: GuideTopic.mushaf),
               ),
+
+              if (_khatma && _gap.isNotEmpty)
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom:
+                      MediaQuery.paddingOf(context).bottom +
+                      16 +
+                      (_showTopBar || QuranAudio.instance.active
+                          ? _bottomBarHeight
+                          : 0) +
+                      (QuranAudio.instance.active ? _audioBarSpace : 0),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: _gapPrompt(),
+                    ),
+                  ),
+                ),
 
               // التلاوة، تتلاشى مع بقية عناصر التحكم في موضع ثابت دون أي حركة.
               Positioned(
