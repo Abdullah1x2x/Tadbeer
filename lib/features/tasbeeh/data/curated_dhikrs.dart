@@ -181,7 +181,7 @@ const List<TasbeehDhikr> curatedDhikrs = [
     id: 'istighfar_siddiq',
     arabicText: 'اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا، وَلا يَغْفِرُ الذُّنُوبَ إِلا أَنْتَ، فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ وَارْحَمْنِي إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ',
     englishTranslation: 'O Allah, I have wronged myself greatly, and none forgives sins except You...',
-    virtue: 'علّمها النبي صلى الله عليه وعلى آله لأبي بكر الصديق رضي الله عنه ليدعو بها في صلاته ومحرابه.',
+    virtue: 'علّمها النبي صلى الله عليه وعلى آله ليُدعى بها في الصلاة.',
     category: 'استغفار',
     defaultTarget: 33,
     section: DhikrSection.istighfar,
