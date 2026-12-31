@@ -37,6 +37,12 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get myKhatma => 'ختمتي';
+
+  @override
+  String get continueKhatma => 'استكمال';
+
+  @override
   String get exitKhatma => 'العودة للمصحف العادي';
 
   @override

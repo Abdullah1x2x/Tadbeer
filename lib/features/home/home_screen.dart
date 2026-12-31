@@ -6,6 +6,7 @@ import '../../app/localization.dart';
 import '../../app/main_shell.dart';
 import '../../core/theme/theme.dart';
 import '../../core/design_system/design_system.dart';
+import '../../data/models/reading_journey.dart';
 import '../../data/storage/user_data_store.dart';
 import '../../core/utils/arabic_search_normalizer.dart';
 import '../continue/continue_card.dart';
@@ -110,29 +111,33 @@ class HomeScreen extends StatelessWidget {
                             key: HomeWalkthrough.quranCard,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _QuranHeroCard(
-                                onTap: () {
-                                  if (MainShell.selectTab(
-                                    context,
-                                    ShellTab.quran,
-                                  )) {
-                                    return;
-                                  }
-                                  final pos =
-                                      UserDataStore.instance.readingPosition;
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          QuranScreen(initialPage: pos.page),
-                                    ),
-                                  );
-                                },
-                                isCompact: isCompact,
-                                isVeryCompact: isVeryCompact,
-                              ),
-                              SizedBox(height: gap),
-
+                              // مع الختمة تكفي بطاقتها؛ والمصحف العادي في
+                              // الشريط السفلي.
+                              if (UserDataStore.instance.journey.plan ==
+                                  null) ...[
+                                _QuranHeroCard(
+                                  onTap: () {
+                                    if (MainShell.selectTab(
+                                      context,
+                                      ShellTab.quran,
+                                    )) {
+                                      return;
+                                    }
+                                    final pos =
+                                        UserDataStore.instance.readingPosition;
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            QuranScreen(initialPage: pos.page),
+                                      ),
+                                    );
+                                  },
+                                  isCompact: isCompact,
+                                  isVeryCompact: isVeryCompact,
+                                ),
+                                SizedBox(height: gap),
+                              ],
                               _ReadingJourneyCard(isVeryCompact: isVeryCompact),
                             ],
                           ),
@@ -472,6 +477,7 @@ class _ReadingJourneyCard extends StatelessWidget {
     final now = DateTime.now();
     final plan = journey.plan;
     final streak = journey.streak(now);
+    if (plan != null) return _khatma(context, plan, journey, now, streak);
     final secondary = AppColors.textSecondary(context);
     final gold = AppColors.accentGold(context);
     return FuturisticCard(
@@ -509,54 +515,136 @@ class _ReadingJourneyCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  plan == null
-                      ? l10n.startKhatmaTitle
-                      : l10n.pagesOfTarget(
-                          journey.portionPagesOn(now),
-                          plan.target(now),
-                        ),
+                  l10n.startKhatmaTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12.5, color: secondary),
                 ),
-                if (plan != null) ...[
-                  const SizedBox(height: 5),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: plan.progress,
-                      minHeight: 4,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Semantics(
-            label: '${l10n.digits(streak)} ${l10n.streakDays}',
-            excludeSemantics: true,
-            child: Row(
+          _streak(l10n, streak),
+          const SizedBox(width: 10),
+          Icon(AppIcons.caretLeft, size: 14, color: gold),
+        ],
+      ),
+    );
+  }
+
+  Widget _streak(AppStrings l10n, int streak) => Semantics(
+    label: '${l10n.digits(streak)} ${l10n.streakDays}',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          AppIcons.fire,
+          color: const Color(0xFFE07A3F),
+          size: isVeryCompact ? 17 : 19,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          l10n.digits(streak),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        ),
+      ],
+    ),
+  );
+
+  /// بطاقة الختمة الجارية: موضعها وورد اليوم وزر يستكملها مباشرة، وتُميّز حتى
+  /// يكتمل الورد.
+  Widget _khatma(
+    BuildContext context,
+    KhatmaPlan plan,
+    ReadingJourney journey,
+    DateTime now,
+    int streak,
+  ) {
+    final l10n = context.l10n;
+    final gold = AppColors.accentGold(context);
+    final page = UserDataStore.instance.khatmaPage;
+    final repo = QuranRepository.instance;
+    final surah = repo.getSurah(repo.getPage(page).ayahs.first.surahNumber);
+    final read = journey.portionPagesOn(now);
+    final target = plan.target(now);
+    final done = read >= target;
+    final notStarted = plan.advanced == 0 && page == plan.startPage;
+    return FuturisticCard(
+      borderRadius: AppTokens.radiusXl,
+      accentColor: done ? null : gold,
+      isSelected: !done,
+      padding: EdgeInsets.symmetric(
+        horizontal: isVeryCompact ? 12 : 16,
+        vertical: isVeryCompact ? 3 : 6,
+      ),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const JourneyScreen()),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  AppIcons.fire,
-                  color: const Color(0xFFE07A3F),
-                  size: isVeryCompact ? 17 : 19,
-                ),
-                const SizedBox(width: 4),
                 Text(
-                  l10n.digits(streak),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                  '${l10n.myKhatma} · ${surah.name}، ${l10n.pageAbbr(page)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: isVeryCompact ? 13 : 14,
+                  ),
+                ),
+                Row(
+                  children: [
+                    if (done) ...[
+                      Icon(
+                        AppIcons.checkCircleFill,
+                        size: 15,
+                        color: AppColors.statusSuccess,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Expanded(
+                      child: Text(
+                        done
+                            ? l10n.widgetPortionDone
+                            : '${l10n.todayPortion} ${l10n.digits(read)} / ${l10n.digits(target)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.textSecondary(context),
+                        ),
+                      ),
+                    ),
+                    _streak(l10n, streak),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: (read / target).clamp(0.0, 1.0),
+                    minHeight: 4,
+                    color: gold,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          Icon(AppIcons.caretLeft, size: 14, color: gold),
+          const SizedBox(width: 12),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            onPressed: () => QuranScreen.openKhatma(Navigator.of(context)),
+            child: Text(notStarted ? l10n.khatmaStartNow : l10n.continueKhatma),
+          ),
         ],
       ),
     );

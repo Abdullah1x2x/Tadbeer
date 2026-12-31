@@ -128,6 +128,18 @@ abstract class AppLocalizations {
   /// **'ارجع إلى {p}'**
   String khatmaGapReturn(String p);
 
+  /// No description provided for @myKhatma.
+  ///
+  /// In ar, this message translates to:
+  /// **'ختمتي'**
+  String get myKhatma;
+
+  /// No description provided for @continueKhatma.
+  ///
+  /// In ar, this message translates to:
+  /// **'استكمال'**
+  String get continueKhatma;
+
   /// No description provided for @exitKhatma.
   ///
   /// In ar, this message translates to:

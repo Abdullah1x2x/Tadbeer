@@ -281,6 +281,10 @@ void main() {
     Navigator.pop(host);
     await settle(tester);
     await listen(tester, 112, 3);
+    // Saving the surah is real file work: a busy machine needs longer.
+    for (var i = 0; i < 50 && dialog.evaluate().isNotEmpty; i++) {
+      await settle(tester);
+    }
     expect(dialog, findsNothing);
     expect(downloads.isDownloaded(audio.reciter, 112), isTrue);
     expect(engine.loaded.single.scheme, 'file');

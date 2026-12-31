@@ -5,6 +5,8 @@
   "khatmaGap": "{count, plural, =1{1 page} other{{n} pages}} skipped without counting ({pages})",
   "khatmaGapRead": "I read them",
   "khatmaGapReturn": "Back to {p}",
+  "myKhatma": "My khatma",
+  "continueKhatma": "Continue",
   "exitKhatma": "Return to regular reading",
   "planOptions": "Khatma settings",
   "planCatchUp": "Catch up on missed days",

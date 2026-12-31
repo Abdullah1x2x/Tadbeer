@@ -60,7 +60,11 @@ class QuranScreen extends StatefulWidget {
     await navigator.push(
       MaterialPageRoute<void>(builder: (_) => const QuranScreen(khatma: true)),
     );
-    await store.saveReader(true, {'active': false});
+    // يُعلم المستمعين، فتعرض الرئيسية والرحلة الموضع الجديد.
+    await store.saveFeatureState('khatma_reader', {
+      ...store.featureState('khatma_reader'),
+      'active': false,
+    });
   }
 
   @override

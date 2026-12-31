@@ -35,6 +35,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get myKhatma => 'My khatma';
+
+  @override
+  String get continueKhatma => 'Continue';
+
+  @override
   String get exitKhatma => 'Return to regular reading';
 
   @override
