@@ -11,6 +11,7 @@ import '../../data/quran/quran_repository.dart';
 import '../../data/storage/user_data_store.dart';
 import '../quran/qcf/qcf_ayah_text.dart';
 import 'search_provider.dart';
+import 'ayah_match.dart';
 import '../../core/design_system/app_icons.dart';
 import '../onboarding/tour/section_guide.dart';
 
@@ -21,6 +22,7 @@ import '../onboarding/tour/section_guide.dart';
 class SearchScreen extends StatefulWidget {
   /// يعيد الآية المختارة إلى الشاشة المستدعية بدل فتح المصحف.
   final bool returnToCaller;
+  final ValueChanged<String>? onQuerySelected;
 
   /// القسم المختار عند الفتح.
   final String? initialProviderId;
@@ -31,6 +33,7 @@ class SearchScreen extends StatefulWidget {
   const SearchScreen({
     super.key,
     this.returnToCaller = false,
+    this.onQuerySelected,
     this.initialProviderId,
     this.initialQuery,
   });
@@ -117,7 +120,8 @@ class _SearchScreenState extends State<SearchScreen> {
     final results = await SearchRegistry.instance.searchAll(
       trimmed,
       context,
-      providerId: _selectedProviderId ?? (widget.returnToCaller ? 'quran' : null),
+      providerId:
+          _selectedProviderId ?? (widget.returnToCaller ? 'quran' : null),
     );
 
     if (!mounted || searchId != _searchId) return;
@@ -149,6 +153,9 @@ class _SearchScreenState extends State<SearchScreen> {
         item.ayahNumber!,
       );
       if (ayah != null) {
+        if (item.providerId == 'quran') {
+          widget.onQuerySelected?.call(_currentQuery);
+        }
         Navigator.pop(context, ayah);
         return;
       }
@@ -511,7 +518,8 @@ class _SearchScreenState extends State<SearchScreen> {
       grouped.putIfAbsent(item.providerId, () => []).add(item);
     }
 
-    final listEntries = <({SearchProvider? header, SearchResultItem? item, int count})>[];
+    final listEntries =
+        <({SearchProvider? header, SearchResultItem? item, int count})>[];
     for (final provider in providers) {
       final items = grouped[provider.id];
       if (items != null && items.isNotEmpty) {
@@ -530,10 +538,7 @@ class _SearchScreenState extends State<SearchScreen> {
         final entry = listEntries[index];
         if (entry.header != null) {
           return Padding(
-            padding: EdgeInsets.only(
-              top: index == 0 ? 0 : 16,
-              bottom: 8,
-            ),
+            padding: EdgeInsets.only(top: index == 0 ? 0 : 16, bottom: 8),
             child: _buildGroupHeader(
               title: entry.header!.getSectionTitle(context),
               count: entry.count,
@@ -592,8 +597,12 @@ class _SearchScreenState extends State<SearchScreen> {
         ? (isQuranAyah ? AppColors.nightQuranText : AppColors.darkTextSecondary)
         : (isQuranAyah ? AppColors.dayQuranText : AppColors.lightTextSecondary);
     final settings = UserDataStore.instance.settings;
-    final text = Text(
-      item.snippet,
+    final ayah = item.providerId == 'quran' && item.ayahNumber != null
+        ? QuranRepository.instance.getAyah(item.surahNumber!, item.ayahNumber!)
+        : null;
+    final match = ayah == null ? null : AyahMatch.find(ayah, _currentQuery);
+    final text = Text.rich(
+      match?.span(item.snippet) ?? TextSpan(text: item.snippet),
       maxLines: isQuranAyah ? null : 4,
       overflow: isQuranAyah ? null : TextOverflow.ellipsis,
       textDirection: isQuranAyah ? TextDirection.rtl : null,
@@ -605,16 +614,16 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
     );
     // نتيجة البحث في القرآن آية كاملة، فتُكتب برسم المصحف.
-    final ayah = item.providerId == 'quran' && item.ayahNumber != null
-        ? QuranRepository.instance.getAyah(
-            item.surahNumber!,
-            item.ayahNumber!,
-          )
-        : null;
     if (ayah == null || !settings.usesMadinahScript) {
       return text;
     }
-    return QcfAyahText(ayah: ayah, fontSize: 19, color: color, fallback: text);
+    return QcfAyahText(
+      ayah: ayah,
+      searchMatch: match,
+      fontSize: 19,
+      color: color,
+      fallback: text,
+    );
   }
 
   Widget _buildResultCard(

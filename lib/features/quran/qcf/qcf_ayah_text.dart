@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/arabic_search_normalizer.dart';
+import '../../search/ayah_match.dart';
 import '../../../data/quran/quran_models.dart';
 import 'qcf_layout.dart';
 import 'qcf_page_body.dart';
@@ -138,6 +139,7 @@ class QcfGlyphs {
 /// حتى يجهز التخطيط، أو إن لم توجد الآية فيه، يظهر [fallback].
 class QcfAyahText extends StatefulWidget {
   final Ayah ayah;
+  final AyahMatch? searchMatch;
 
   final double fontSize;
 
@@ -157,6 +159,7 @@ class QcfAyahText extends StatefulWidget {
   const QcfAyahText({
     super.key,
     required this.ayah,
+    this.searchMatch,
     required this.fontSize,
     required this.color,
     required this.fallback,
@@ -190,20 +193,35 @@ class _QcfAyahTextState extends State<QcfAyahText> {
     _ready = QcfGlyphs.prepare(widget.ayah);
   }
 
-  Widget _text(QcfGlyphs glyphs) => Text(
-    semanticsLabel: widget.ayah.text,
-    glyphs.text,
-    textAlign: widget.textAlign,
-    textDirection: TextDirection.rtl,
-    maxLines: widget.maxLines,
-    overflow: widget.overflow,
-    style: glyphs.style(
+  Widget _text(QcfGlyphs glyphs) {
+    final style = glyphs.style(
       fontSize: widget.fontSize,
       height: widget.height,
       color: widget.color,
       shadows: widget.shadows,
-    ),
-  );
+    );
+    final match = widget.searchMatch;
+    if (match != null) {
+      return Text.rich(
+        match.span(glyphs.text),
+        semanticsLabel: widget.ayah.text,
+        textAlign: widget.textAlign,
+        textDirection: TextDirection.rtl,
+        maxLines: widget.maxLines,
+        overflow: widget.overflow,
+        style: style,
+      );
+    }
+    return Text(
+      glyphs.text,
+      semanticsLabel: widget.ayah.text,
+      textAlign: widget.textAlign,
+      textDirection: TextDirection.rtl,
+      maxLines: widget.maxLines,
+      overflow: widget.overflow,
+      style: style,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

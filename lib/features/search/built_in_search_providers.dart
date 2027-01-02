@@ -87,6 +87,7 @@ class QuranSearchProvider implements SearchProvider {
             MaterialPageRoute(
               builder: (_) => QuranScreen(
                 initialPage: displayPage,
+                searchQuery: query,
                 targetSurahNumber: ayah.surahNumber,
                 targetAyahNumber: ayah.ayahNumber,
               ),

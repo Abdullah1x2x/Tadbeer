@@ -138,7 +138,7 @@ class QuranRepository {
   /// كلمات البحث ولو متفرقة. ولا يشترط "ال" التعريف.
   /// [text] في أول كلمة، ولو سبقته أداة (و ف ب ل ك ال): دون الهمزة تقصر الكلمات
   /// فتظهر داخل غيرها («روف» في «معروف»).
-  static RegExp _atWordStart(String text) =>
+  static RegExp atWordStart(String text) =>
       RegExp('(?:^| )(?:[وفبلك]|ال|وال|فال|بال|كال|لل)?${RegExp.escape(text)}');
 
   List<Ayah> searchAyahs(String query, {int limit = 50}) {
@@ -167,7 +167,7 @@ class QuranRepository {
     }
 
     final hamzaFreeQuery = ArabicSearchNormalizer.withoutHamza(query);
-    final hamzaFree = _atWordStart(hamzaFreeQuery);
+    final hamzaFree = atWordStart(hamzaFreeQuery);
 
     // أولاً: العبارة كاملة متصلة.
     for (int i = 0; i < _allAyahs.length; i++) {
@@ -186,7 +186,7 @@ class QuranRepository {
         .where((w) => w.isNotEmpty)
         .toList();
     final hamzaFreeTokens = [
-      for (final t in hamzaFreeQuery.split(' ')) _atWordStart(t),
+      for (final t in hamzaFreeQuery.split(' ')) atWordStart(t),
     ];
     if (tokens.length > 1) {
       for (int i = 0; i < _allAyahs.length; i++) {

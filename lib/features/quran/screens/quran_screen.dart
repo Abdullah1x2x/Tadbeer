@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../../app/localization.dart';
@@ -9,6 +10,7 @@ import '../../../app/main_shell.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/motion/app_motion.dart';
+import '../../search/ayah_match.dart';
 import '../../../data/models/reading_journey.dart';
 import '../../../data/storage/user_data_store.dart';
 import '../../../core/utils/arabic_search_normalizer.dart';
@@ -37,6 +39,7 @@ class QuranScreen extends StatefulWidget {
   final int? initialPage;
   final int? targetSurahNumber;
   final int? targetAyahNumber;
+  final String? searchQuery;
 
   /// حين يُعرض المصحف تبويباً، يعكس هنا ظهور أدواته ليخفي الهيكل الشريط السفلي
   /// أثناء القراءة؛ وnull حين يُفتح صفحة مستقلة.
@@ -48,6 +51,7 @@ class QuranScreen extends StatefulWidget {
     this.initialPage,
     this.targetSurahNumber,
     this.targetAyahNumber,
+    this.searchQuery,
     this.controlsVisible,
   });
 
@@ -131,19 +135,26 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
   static _QuranScreenState? _tabReader;
 
   /// يغلق ما فوق الهيكل ويعرض تبويب المصحف وأدواته، ويميّز [ayah] إن وُجدت.
-  static bool _showTab([Ayah? ayah]) {
+  static bool _showTab([Ayah? ayah, AyahMatch? match]) {
     if (!MainShell.isMounted ||
         MainShell.showFromOutside(ShellTab.quran) == null) {
       return false;
     }
     // إن لم يُبنَ التبويب بعد، فسيقرأ الموضع المحفوظ عند بنائه.
-    _tabReader?._receive(ayah);
+    if (_tabReader == null && match != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _tabReader?._receive(ayah, match);
+      });
+    } else {
+      _tabReader?._receive(ayah, match);
+    }
     return true;
   }
 
-  void _receive(Ayah? ayah) {
+  void _receive(Ayah? ayah, AyahMatch? match) {
     if (!mounted) return;
     setState(() {
+      _searchMatch = match;
       _showTopBar = true;
       if (ayah != null) {
         _initialOffset = 0;
@@ -159,7 +170,7 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     if (!widget.khatma || !MainShell.isMounted) return false;
     if (page != null) _saveNormalPosition(page, selected: ayah, active: false);
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
-    return _showTab(ayah);
+    return _showTab(ayah, ayah?.id == _searchMatch?.id ? _searchMatch : null);
   }
 
   /// تنبيه لا يقاطع القراءة، ومعه زر العودة إلى المصحف العادي.
@@ -799,6 +810,9 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
       if (targetAyah != null) {
         startPage = _pageOf(targetAyah);
         _activeSelectedAyah = targetAyah;
+        if (widget.searchQuery != null) {
+          _searchMatch = AyahMatch.find(targetAyah, widget.searchQuery!);
+        }
       }
     }
 
@@ -1294,12 +1308,17 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
 
   /// يفتح البحث، وينتقل إلى الآية المختارة عند العودة.
   Future<void> _openSearch() async {
+    var query = '';
     final selectedAyah = await Navigator.of(context).push<Ayah>(
       MaterialPageRoute(
-        builder: (_) => const SearchScreen(returnToCaller: true),
+        builder: (_) => SearchScreen(
+          returnToCaller: true,
+          onQuerySelected: (value) => query = value,
+        ),
       ),
     );
     if (selectedAyah != null && mounted) {
+      setState(() => _searchMatch = AyahMatch.find(selectedAyah, query));
       _jumpToAyah(selectedAyah);
     }
   }
@@ -1720,8 +1739,11 @@ class _QuranScreenState extends State<QuranScreen> with WidgetsBindingObserver {
     );
   }
 
+  AyahMatch? _searchMatch;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      SearchFlash(match: _searchMatch, child: _reader(context));
+  Widget _reader(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentPageNumber = _currentPageIndex + 1;
     final shouldAnimate = AppMotion.shouldAnimate(context);

@@ -3,10 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+
 import 'package:flutter/rendering.dart';
 
 import '../../../core/motion/app_motion.dart';
 import '../../../core/theme/theme.dart';
+import '../../search/ayah_match.dart';
 import '../../../data/storage/user_data_store.dart';
 import '../../../core/utils/arabic_search_normalizer.dart';
 import '../../../data/quran/quran_models.dart';

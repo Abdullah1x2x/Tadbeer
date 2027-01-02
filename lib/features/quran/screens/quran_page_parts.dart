@@ -442,7 +442,8 @@ extension _QuranPageParts on _QuranPageViewState {
       final recognizer = _getOrCreateRecognizer(ayah);
 
       spanChildren.add(
-        TextSpan(
+        AyahMatch.render(
+          match: SearchFlash.of(context, ayah),
           text: ayahText,
           semanticsLabel: glyphs == null ? null : ayah.text,
           recognizer: recognizer,

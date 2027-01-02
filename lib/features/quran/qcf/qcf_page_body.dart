@@ -4,8 +4,10 @@ import '../../../core/utils/arabic_search_normalizer.dart';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+
 import 'package:flutter/semantics.dart';
 
+import '../../search/ayah_match.dart';
 import '../../../data/quran/quran_models.dart';
 import '../../../data/quran/quran_repository.dart';
 import '../widgets/surah_header_banner.dart';
@@ -557,7 +559,8 @@ class _QcfPageBodyState extends State<QcfPageBody> {
       final background = state?.widget.backgroundFor(first.surah, first.ayah);
       if (text.isNotEmpty) {
         runs.add(
-          TextSpan(
+          AyahMatch.render(
+            match: ayah == null ? null : SearchFlash.of(state!.context, ayah),
             text: text.toString(),
             // مكلف، فلا يُحسب إلا إن كان هناك من يقرؤه.
             semanticsLabel:
